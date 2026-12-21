@@ -1,6 +1,6 @@
 {
   "name": "dot-agents-cli",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "One source of truth for AI coding agent rules, skills, and MCP servers.",
   "repository": {
     "type": "git",
