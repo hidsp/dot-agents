@@ -4,10 +4,12 @@
 
 Write your instructions once in `.agents/`. `dot-agents` compiles, validates, and syncs them to Claude Code, OpenAI Codex CLI, and Cursor in a single command.
 
-[![npm version](https://img.shields.io/npm/v/dot-agents.svg)](https://www.npmjs.com/package/dot-agents)
-[![CI](https://github.com/OWNER/dot-agents/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/dot-agents/actions/workflows/ci.yml)
-[![license](https://img.shields.io/npm/l/dot-agents.svg)](./LICENSE)
-[![node](https://img.shields.io/node/v/dot-agents.svg)](https://nodejs.org)
+![dot-agents terminal demo](./assets/demo.svg)
+
+[![npm version](https://img.shields.io/npm/v/dot-agents-cli.svg)](https://www.npmjs.com/package/dot-agents-cli)
+[![CI](https://github.com/hidsp/dot-agents/actions/workflows/ci.yml/badge.svg)](https://github.com/hidsp/dot-agents/actions/workflows/ci.yml)
+[![license](https://img.shields.io/npm/l/dot-agents-cli.svg)](./LICENSE)
+[![node](https://img.shields.io/node/v/dot-agents-cli.svg)](https://nodejs.org)
 
 ## The problem
 
@@ -24,7 +26,7 @@ Every AI coding agent wants its own file in its own format. Use two agents and y
 ## Quickstart
 
 ```sh
-npx dot-agents init
+npx dot-agents-cli init
 ```
 
 `init` scans your workspace and home directory for existing agent configs (`CLAUDE.md`, `AGENTS.md`, `.cursorrules`, `.cursor/rules`, `.cursor/mcp.json`, `.mcp.json`, `.claude/commands`, `~/.claude.json`, `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, `~/.codex/config.toml`, and more), lets you pick what to import, writes `.agents/`, and runs the first sync.
@@ -32,7 +34,7 @@ npx dot-agents init
 For CI or scripted setup:
 
 ```sh
-npx dot-agents init --yes
+npx dot-agents-cli init --yes
 ```
 
 Then commit `.agents/` and keep every agent in sync:
@@ -190,7 +192,7 @@ flowchart LR
 ## Programmatic API
 
 ```ts
-import { runInit, runSync, runDoctor, loadConfig, resolveContext } from "dot-agents";
+import { runInit, runSync, runDoctor, loadConfig, resolveContext } from "dot-agents-cli";
 
 const context = resolveContext({});
 const result = await runSync(context, { dryRun: true });
