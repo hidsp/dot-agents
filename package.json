@@ -23,8 +23,8 @@
     "node": ">=20"
   },
   "bin": {
-    "dot-agents-cli": "./dist/cli.js",
-    "dot-agents": "./dist/cli.js"
+    "dot-agents-cli": "dist/cli.js",
+    "dot-agents": "dist/cli.js"
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
