@@ -1,10 +1,10 @@
 {
   "name": "dot-agents-cli",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "One source of truth for AI coding agent rules, skills, and MCP servers.",
   "repository": {
     "type": "git",
-    "url": "https://github.com/hidsp/dot-agents.git"
+    "url": "git+https://github.com/hidsp/dot-agents.git"
   },
   "keywords": [
     "ai",
@@ -23,7 +23,8 @@
     "node": ">=20"
   },
   "bin": {
-    "dot-agents": "dist/cli.js"
+    "dot-agents-cli": "./dist/cli.js",
+    "dot-agents": "./dist/cli.js"
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
