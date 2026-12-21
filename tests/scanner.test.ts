@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { scanWorkspace } from "../src/index";
-import { createWorkspace, writeFixture, type TestWorkspace } from "./helpers";
+import { scanWorkspace } from "../src/index.js";
+import { createWorkspace, writeFixture, type TestWorkspace } from "./helpers.js";
 
 describe("workspace scanner", () => {
   let workspace: TestWorkspace;

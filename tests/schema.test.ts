@@ -6,7 +6,7 @@ import {
   extractEnvReferences,
   parseConfig,
   serializeConfig,
-} from "../src/index";
+} from "../src/index.js";
 
 describe("config schema", () => {
   it("applies defaults for an empty configuration", () => {

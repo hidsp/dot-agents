@@ -11,8 +11,8 @@ import {
   isGeneratedContent,
   isPathInside,
   sha256,
-} from "../src/index";
-import { createWorkspace, writeFixture, type TestWorkspace } from "./helpers";
+} from "../src/index.js";
+import { createWorkspace, writeFixture, type TestWorkspace } from "./helpers.js";
 
 describe("filesystem utilities", () => {
   let workspace: TestWorkspace;

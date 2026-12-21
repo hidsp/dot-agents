@@ -33,11 +33,11 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      - name: Test
-        run: npm test
-
       - name: Build
         run: npm run build
+
+      - name: Test
+        run: npm test
 
       - name: Smoke test the CLI
         run: node dist/cli.js --version && node dist/cli.js --help

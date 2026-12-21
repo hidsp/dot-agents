@@ -12,7 +12,7 @@ import {
   type CodexServerConfig,
   type CompileInput,
   type CompiledFile,
-} from "../src/index";
+} from "../src/index.js";
 
 function fileByName(files: readonly CompiledFile[], displayPath: string): CompiledFile {
   const file = files.find((entry) => entry.displayPath === displayPath);

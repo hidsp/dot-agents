@@ -11,13 +11,13 @@ import {
   runInit,
   scanWorkspace,
   type InitPrompter,
-} from "../src/index";
+} from "../src/index.js";
 import {
   createWorkspace,
   readFixture,
   writeFixture,
   type TestWorkspace,
-} from "./helpers";
+} from "./helpers.js";
 
 interface PromptCall {
   kind: "multiselect" | "confirm";

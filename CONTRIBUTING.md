@@ -19,9 +19,9 @@ npm ci
 
 | Command | What it does |
 | --- | --- |
-| `npm run build` | Bundles `src/` into `dist/` with an executable `dist/cli.js` |
+| `npm run build` | Compiles `src/` into `dist/` with `tsc` (declarations included) and marks `dist/cli.js` executable |
 | `npm run typecheck` | Runs `tsc --noEmit` in strict mode |
-| `npm run lint` | Runs ESLint over source, tests, and scripts |
+| `npm run lint` | Runs ESLint over source and tests |
 | `npm test` | Runs the Vitest suite once |
 | `npm run test:watch` | Runs Vitest in watch mode |
 

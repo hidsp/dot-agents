@@ -6,14 +6,14 @@ import {
   runDoctor,
   runSync,
   type DoctorOptions,
-} from "../src/index";
+} from "../src/index.js";
 import {
   createWorkspace,
   readFixture,
   writeAgentsConfig,
   writeFixture,
   type TestWorkspace,
-} from "./helpers";
+} from "./helpers.js";
 
 const PATH_VALUE = process.env.PATH ?? process.env.Path ?? "";
 const PATH_EXT = process.env.PATHEXT ?? ".COM;.EXE;.BAT;.CMD";

@@ -6,14 +6,14 @@ import {
   normalizeAddMcpArgv,
   parseEnvAssignments,
   runSync,
-} from "../src/index";
+} from "../src/index.js";
 import {
   createWorkspace,
   readFixture,
   writeAgentsConfig,
   writeFixture,
   type TestWorkspace,
-} from "./helpers";
+} from "./helpers.js";
 
 describe("add mcp", () => {
   let workspace: TestWorkspace;

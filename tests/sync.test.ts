@@ -12,14 +12,14 @@ import {
   runSync,
   serializeConfig,
   sha256,
-} from "../src/index";
+} from "../src/index.js";
 import {
   createWorkspace,
   readFixture,
   writeAgentsConfig,
   writeFixture,
   type TestWorkspace,
-} from "./helpers";
+} from "./helpers.js";
 
 interface ManifestShape {
   version: number;
