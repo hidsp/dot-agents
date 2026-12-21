@@ -1,0 +1,143 @@
+export {
+  TARGETS,
+  TargetSchema,
+  MCP_TRANSPORTS,
+  MCP_NAME_PATTERN,
+  ENV_NAME_PATTERN,
+  ENV_PLACEHOLDER_PATTERN,
+  ManifestFileSchema,
+  ManifestSchema,
+  McpServerSchema,
+  ConfigSchema,
+  createDefaultConfig,
+  extractEnvReferences,
+  collectServerEnvReferences,
+} from "./core/schema.js";
+export type {
+  TargetName,
+  McpTransport,
+  Manifest,
+  McpServer,
+  AgentsConfig,
+  DefaultConfigOptions,
+} from "./core/schema.js";
+
+export {
+  AGENTS_DIR,
+  CONFIG_FILE,
+  RULES_DIR,
+  SKILLS_DIR,
+  MANIFEST_FILE,
+  BACKUP_DIR,
+  ConfigError,
+  formatZodError,
+  parseConfig,
+  serializeConfig,
+  getConfigPath,
+  loadConfig,
+  saveConfig,
+} from "./core/config.js";
+export type { LoadedConfig } from "./core/config.js";
+
+export {
+  CLAUDE_MARKDOWN,
+  CODEX_MARKDOWN,
+  CURSOR_RULE,
+  CURSOR_MCP,
+  CLAUDE_MCP,
+  CODEX_CONFIG,
+  CURSOR_FRONTMATTER,
+  CompileError,
+  compileClaude,
+  compileCursor,
+  compileCodex,
+  mergeCodexConfig,
+} from "./core/compiler.js";
+export type {
+  CompiledFileKind,
+  CompiledFile,
+  LoadedRule,
+  LoadedSkill,
+  CompileInput,
+  CodexServerConfig,
+  CodexCompilation,
+  CodexMergeResult,
+} from "./core/compiler.js";
+
+export { scanWorkspace } from "./core/scanner.js";
+export type {
+  ScanScope,
+  RuleKind,
+  SkillKind,
+  McpSourceFormat,
+  ScannedRule,
+  ScannedSkill,
+  ScannedMcpServer,
+  ScannedMcpSource,
+  ScanResult,
+  ScanOptions,
+} from "./core/scanner.js";
+
+export {
+  resolveContext,
+  getManifestPath,
+  loadManifest,
+  loadRules,
+  loadSkills,
+  planSync,
+  applySyncPlan,
+  runSync,
+  watchWorkspace,
+  targetLabel,
+} from "./core/sync.js";
+export type {
+  ProjectContext,
+  ContextOptions,
+  FileAction,
+  PlannedFile,
+  SyncPlan,
+  AppliedFile,
+  SyncResult,
+  WatchOptions,
+  WatchHandle,
+} from "./core/sync.js";
+
+export { findExecutable, runDoctor } from "./core/doctor.js";
+export type {
+  DiagnosticCategory,
+  Diagnostic,
+  DoctorReport,
+  FindExecutableOptions,
+  DoctorOptions,
+} from "./core/doctor.js";
+
+export { runInit, InitCancelledError } from "./core/init.js";
+export type {
+  PromptOption,
+  InitPrompter,
+  InitOptions,
+  InitResult,
+  InitSelections,
+} from "./core/init.js";
+
+export { addMcpServer, parseEnvAssignments } from "./core/add-mcp.js";
+export type { AddMcpOptions, AddMcpResult } from "./core/add-mcp.js";
+
+export { normalizeAddMcpArgv } from "./utils/argv.js";
+
+export {
+  GENERATED_MARKER,
+  generatedComment,
+  isGeneratedContent,
+  sha256,
+  toPosixPath,
+  isErrnoException,
+  isPathInside,
+  pathExists,
+  readFileIfExists,
+  atomicWriteFile,
+  BackupManager,
+  generateUnifiedDiff,
+  colorizeDiff,
+} from "./utils/fs.js";
+export type { DiffLineType } from "./utils/fs.js";

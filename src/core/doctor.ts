@@ -1,0 +1,172 @@
+import { constants } from "node:fs";
+import { access, stat } from "node:fs/promises";
+import { isAbsolute, join, resolve } from "node:path";
+import { collectServerEnvReferences } from "./schema.js";
+import { planSync, type ProjectContext } from "./sync.js";
+
+export type DiagnosticCategory = "drift" | "executable" | "env";
+
+export interface Diagnostic {
+  category: DiagnosticCategory;
+  message: string;
+  server?: string;
+  variable?: string;
+  path?: string;
+}
+
+export interface DoctorReport {
+  issues: Diagnostic[];
+  checked: {
+    files: number;
+    servers: number;
+    envReferences: number;
+  };
+}
+
+export interface FindExecutableOptions {
+  pathValue: string;
+  platform?: NodeJS.Platform;
+  pathExt?: string;
+  cwd?: string;
+}
+
+export interface DoctorOptions extends ProjectContext {
+  env?: Record<string, string | undefined>;
+  platform?: NodeJS.Platform;
+  pathValue?: string;
+  pathExt?: string;
+}
+
+const DEFAULT_WINDOWS_PATH_EXT = ".COM;.EXE;.BAT;.CMD";
+
+async function isExecutableFile(candidate: string, windows: boolean): Promise<boolean> {
+  try {
+    const info = await stat(candidate);
+    if (!info.isFile()) {
+      return false;
+    }
+    await access(candidate, windows ? constants.F_OK : constants.X_OK);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function findExecutable(
+  command: string,
+  options: FindExecutableOptions,
+): Promise<string | null> {
+  const platform = options.platform ?? process.platform;
+  const windows = platform === "win32";
+
+  if (command.includes("/") || command.includes("\\")) {
+    const candidate = isAbsolute(command) ? command : resolve(options.cwd ?? process.cwd(), command);
+    return (await isExecutableFile(candidate, windows)) ? candidate : null;
+  }
+
+  const pathEntries = options.pathValue
+    .split(windows ? ";" : ":")
+    .map((entry) => entry.trim().replace(/^"(.*)"$/, "$1"))
+    .filter((entry) => entry !== "");
+
+  let candidateNames: string[];
+  if (windows) {
+    const extensions = (options.pathExt ?? DEFAULT_WINDOWS_PATH_EXT)
+      .split(";")
+      .map((extension) => extension.trim())
+      .filter((extension) => extension !== "");
+    const lowerCommand = command.toLowerCase();
+    const hasKnownExtension = extensions.some((extension) => lowerCommand.endsWith(extension.toLowerCase()));
+    candidateNames = hasKnownExtension ? [command] : extensions.map((extension) => `${command}${extension}`);
+  } else {
+    candidateNames = [command];
+  }
+
+  for (const directory of pathEntries) {
+    for (const candidateName of candidateNames) {
+      const candidate = join(directory, candidateName);
+      if (await isExecutableFile(candidate, windows)) {
+        return candidate;
+      }
+    }
+  }
+  return null;
+}
+
+export async function runDoctor(options: DoctorOptions): Promise<DoctorReport> {
+  const context: ProjectContext = {
+    root: resolve(options.root),
+    homeDir: resolve(options.homeDir),
+  };
+  const env = options.env ?? process.env;
+  const platform = options.platform ?? process.platform;
+  const pathValue = options.pathValue ?? env.PATH ?? env.Path ?? "";
+  const pathExt = options.pathExt ?? env.PATHEXT ?? DEFAULT_WINDOWS_PATH_EXT;
+
+  const plan = await planSync(context);
+  const issues: Diagnostic[] = [];
+
+  for (const file of plan.files) {
+    if (file.action === "create") {
+      issues.push({
+        category: "drift",
+        path: file.file.displayPath,
+        message: `Missing ${file.file.displayPath}. Run "dot-agents sync" to generate it.`,
+      });
+    } else if (file.action === "update") {
+      issues.push({
+        category: "drift",
+        path: file.file.displayPath,
+        message: `${file.file.displayPath} is out of sync: ${file.reason}. Run "dot-agents sync" to update it.`,
+      });
+    }
+  }
+
+  let enabledServers = 0;
+  let envReferences = 0;
+  const serverEntries = Object.entries(plan.config.mcp.servers).sort(([left], [right]) =>
+    left.localeCompare(right),
+  );
+
+  for (const [name, server] of serverEntries) {
+    if (!server.enabled) {
+      continue;
+    }
+    enabledServers += 1;
+
+    const references = collectServerEnvReferences(server);
+    envReferences += references.length;
+    for (const variable of references) {
+      const value = env[variable];
+      if (value === undefined || value === "") {
+        issues.push({
+          category: "env",
+          server: name,
+          variable,
+          message: `MCP server "${name}" references environment variable ${variable}, which is not set.`,
+        });
+      }
+    }
+
+    if (server.transport === "stdio" && server.command !== undefined && !server.command.includes("${")) {
+      const cwd = server.cwd !== undefined ? resolve(context.root, server.cwd) : context.root;
+      const found = await findExecutable(server.command, { pathValue, platform, pathExt, cwd });
+      if (found === null) {
+        issues.push({
+          category: "executable",
+          server: name,
+          message: `MCP server "${name}" uses executable "${server.command}", which was not found or is not executable.`,
+        });
+      }
+    }
+  }
+
+  return {
+    issues,
+    checked: {
+      files: plan.files.length,
+      servers: enabledServers,
+      envReferences,
+    },
+  };
+}
