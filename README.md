@@ -8,7 +8,7 @@ Write your instructions once in `.agents/`. `dot-agents` compiles, validates, an
 
 [![npm version](https://img.shields.io/npm/v/dot-agents-cli.svg)](https://www.npmjs.com/package/dot-agents-cli)
 [![CI](https://github.com/hidsp/dot-agents/actions/workflows/ci.yml/badge.svg)](https://github.com/hidsp/dot-agents/actions/workflows/ci.yml)
-[![license](https://img.shields.io/npm/l/dot-agents-cli.svg)](./LICENSE)
+[![license](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 [![node](https://img.shields.io/node/v/dot-agents-cli.svg)](https://nodejs.org)
 
 ## The problem
