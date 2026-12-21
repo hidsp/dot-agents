@@ -1,0 +1,21 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [0.1.0] - 2026-12-21
+
+### Added
+
+- `dot-agents init` to scan a workspace and home directory for existing rules, skills, and MCP server configs and import them into `.agents/`. Supports `--yes` for non-interactive setup.
+- `dot-agents sync` to compile `.agents/config.toml`, `.agents/rules/*.md`, and `.agents/skills/*.md` into Claude Code, OpenAI Codex CLI, and Cursor configs. Supports `--dry-run` (colored unified diff) and `--watch`.
+- Target adapters:
+  - Claude Code: `CLAUDE.md`, `.mcp.json`, `.claude/commands/*.md`
+  - OpenAI Codex CLI: `AGENTS.md`, `~/.codex/config.toml` (merged `mcp_servers` entries that preserve unrelated user settings)
+  - Cursor: `.cursor/rules/dot-agents.mdc`, `.cursor/mcp.json`
+- `dot-agents doctor` to audit generated files, check MCP executables on `PATH`, detect missing environment variables referenced as `${VAR}` without printing values, and report drift between `.agents/` and generated outputs.
+- `dot-agents add mcp <name> --command <cmd> [--args ...] [--env KEY=VALUE]` to register an MCP server and sync immediately.
+- Automatic timestamped backups in `.agents/.backup/` before modifying user-managed files.
+- Typed programmatic API exported from the package root.
