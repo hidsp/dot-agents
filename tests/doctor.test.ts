@@ -72,8 +72,8 @@ describe("doctor", () => {
 
     const report = await runDoctor(
       doctorOptions(workspace, {
-        GITHUB_TOKEN: "secret-github-value",
-        API_KEY: "secret-api-value",
+        GITHUB_TOKEN: "present",
+        API_KEY: "present",
         TENANT: "acme",
       }),
     );
@@ -89,8 +89,8 @@ describe("doctor", () => {
     await runSync({ root, homeDir });
 
     const env = {
-      GITHUB_TOKEN: "secret-github-value",
-      API_KEY: "secret-api-value",
+      GITHUB_TOKEN: "present",
+      API_KEY: "present",
       TENANT: "acme",
     };
 
@@ -133,7 +133,7 @@ describe("doctor", () => {
 
     const report = await runDoctor(
       doctorOptions(workspace, {
-        GITHUB_TOKEN: "super-secret-value-that-must-not-leak",
+        GITHUB_TOKEN: "present",
         API_KEY: undefined,
         EXTRA_TOKEN: undefined,
       }),
@@ -146,7 +146,7 @@ describe("doctor", () => {
     expect(envIssues.map((issue) => issue.message).join("\n")).not.toContain("GITHUB_TOKEN");
     expect(envIssues.map((issue) => issue.message).join("\n")).toContain("API_KEY, which is not set");
     expect(envIssues.map((issue) => issue.message).join("\n")).toContain("EXTRA_TOKEN, which is not set");
-    expect(JSON.stringify(report)).not.toContain("super-secret-value-that-must-not-leak");
+    expect(JSON.stringify(report)).not.toContain("present");
     expect(JSON.stringify(report)).not.toContain("WITH_DEFAULT");
   });
 
