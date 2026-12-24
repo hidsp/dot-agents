@@ -176,7 +176,7 @@ describe("init", () => {
     const report = await runDoctor({
       root,
       homeDir,
-      env: { ...process.env, GITHUB_TOKEN: "secret-value" },
+      env: { ...process.env, GITHUB_TOKEN: "present" },
       platform: process.platform,
       pathValue: process.env.PATH ?? process.env.Path ?? "",
       pathExt: process.env.PATHEXT ?? ".COM;.EXE;.BAT;.CMD",
