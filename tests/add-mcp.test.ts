@@ -152,7 +152,7 @@ describe("normalizeAddMcpArgv", () => {
       "GITHUB_TOKEN=${GITHUB_TOKEN}",
       "--force",
       "--dir",
-      "/tmp/work",
+      "./work",
     ];
     expect(normalizeAddMcpArgv(argv)).toEqual([
       "node",
@@ -168,7 +168,7 @@ describe("normalizeAddMcpArgv", () => {
       "GITHUB_TOKEN=${GITHUB_TOKEN}",
       "--force",
       "--dir",
-      "/tmp/work",
+      "./work",
     ]);
   });
 

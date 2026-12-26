@@ -337,7 +337,7 @@ export function buildProgram(): Command {
   addDirectoryOptions(
     program
       .command("sync")
-      .description("Compile .agents/ into Claude Code, Codex CLI, and Cursor configs")
+      .description("Compile .agents/ into all configured agent outputs")
       .option("--dry-run", "Show a colored diff of planned changes without writing files")
       .option("--watch", "Watch .agents/ and re-sync whenever files change"),
   )

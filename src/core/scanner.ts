@@ -1,6 +1,7 @@
 import { readdir } from "node:fs/promises";
 import { basename, extname, join, relative, resolve } from "node:path";
 import { parse as parseToml } from "smol-toml";
+import { RULE_PATHS } from "./compiler.js";
 import {
   isErrnoException,
   isGeneratedContent,
@@ -8,6 +9,8 @@ import {
   toPosixPath,
 } from "../utils/fs.js";
 import {
+  RULE_TARGETS,
+  type RuleTarget,
   ENV_NAME_PATTERN,
   MCP_NAME_PATTERN,
   McpServerSchema,
@@ -15,7 +18,7 @@ import {
 } from "./schema.js";
 
 export type ScanScope = "project" | "global";
-export type RuleKind = "agents" | "claude" | "cursorrules" | "cursor-rule";
+export type RuleKind = "agents" | "claude" | "cursorrules" | "cursor-rule" | RuleTarget;
 export type SkillKind = "claude-command";
 export type McpSourceFormat = "json" | "codex-toml";
 
@@ -513,6 +516,9 @@ export async function scanWorkspace(options: ScanOptions): Promise<ScanResult> {
   await addRule(join(root, "CLAUDE.md"), "project", "claude", "claude");
   await addRule(join(root, ".cursorrules"), "project", "cursorrules", "cursorrules");
   await scanRuleDirectory(join(root, ".cursor", "rules"), "project", "cursor-");
+  for (const target of RULE_TARGETS) {
+    await addRule(join(root, RULE_PATHS[target]), "project", target, target);
+  }
   await scanCommandsDirectory(join(root, ".claude", "commands"), "project");
 
   // Workspace MCP configurations.

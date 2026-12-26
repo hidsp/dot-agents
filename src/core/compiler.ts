@@ -1,7 +1,7 @@
 import { parse as parseToml, stringify as stringifyToml } from "smol-toml";
 import { parse as parseYaml, stringify as stringifyYaml } from "yaml";
 import { generatedComment, toPosixPath } from "../utils/fs.js";
-import type { AgentsConfig, McpServer, TargetName } from "./schema.js";
+import type { AgentsConfig, McpServer, RuleTarget, TargetName } from "./schema.js";
 
 export const CLAUDE_MARKDOWN = "CLAUDE.md";
 export const CODEX_MARKDOWN = "AGENTS.md";
@@ -9,6 +9,12 @@ export const CURSOR_RULE = ".cursor/rules/dot-agents.mdc";
 export const CURSOR_MCP = ".cursor/mcp.json";
 export const CLAUDE_MCP = ".mcp.json";
 export const CODEX_CONFIG = ".codex/config.toml";
+
+export const RULE_PATHS: Record<RuleTarget, string> = {
+  windsurf: ".windsurfrules",
+  cline: ".clinerules",
+  copilot: ".github/copilot-instructions.md",
+};
 
 export const CURSOR_FRONTMATTER = [
   "---",
@@ -111,7 +117,7 @@ function projectFile(
   };
 }
 
-function selectServers(config: AgentsConfig, target: TargetName): Array<[string, McpServer]> {
+function selectServers(config: AgentsConfig, target: Exclude<TargetName, RuleTarget>): Array<[string, McpServer]> {
   return Object.entries(config.mcp.servers)
     .filter(([, server]) => server.enabled && (server.targets === undefined || server.targets.includes(target)))
     .sort(([left], [right]) => left.localeCompare(right));
@@ -306,6 +312,10 @@ function compileSkillCommand(input: CompileInput, skill: LoadedSkill): CompiledF
     parts.push(body);
   }
   return projectFile("claude", `.claude/commands/${skill.name}.md`, "markdown", `${parts.join("\n\n")}\n`);
+}
+
+export function compileProjectRule(input: CompileInput, target: RuleTarget): CompiledFile {
+  return projectFile(target, RULE_PATHS[target], "markdown", composeRulesDocument(input));
 }
 
 export function compileClaude(input: CompileInput): CompiledFile[] {

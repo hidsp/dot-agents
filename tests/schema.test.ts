@@ -120,7 +120,7 @@ describe("config schema", () => {
         "[mcp.servers.x]",
         'command = "node"',
         'args = ["--token", "${ARG_TOKEN}"]',
-        'cwd = "/tmp/${CWD_VAR}"',
+        'cwd = "./${CWD_VAR}"',
         "[mcp.servers.x.env]",
         'ENV_TOKEN = "${ENV_TOKEN}"',
         "",

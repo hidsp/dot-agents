@@ -1,7 +1,7 @@
 import { constants } from "node:fs";
 import { access, stat } from "node:fs/promises";
 import { isAbsolute, join, resolve } from "node:path";
-import { collectServerEnvReferences } from "./schema.js";
+import { collectServerEnvReferences, type TargetName } from "./schema.js";
 import { planSync, type ProjectContext } from "./sync.js";
 
 export type DiagnosticCategory = "drift" | "executable" | "env";
@@ -12,6 +12,7 @@ export interface Diagnostic {
   server?: string;
   variable?: string;
   path?: string;
+  target?: TargetName;
 }
 
 export interface DoctorReport {
@@ -110,12 +111,14 @@ export async function runDoctor(options: DoctorOptions): Promise<DoctorReport> {
     if (file.action === "create") {
       issues.push({
         category: "drift",
+        target: file.file.target,
         path: file.file.displayPath,
         message: `Missing ${file.file.displayPath}. Run "dot-agents sync" to generate it.`,
       });
     } else if (file.action === "update") {
       issues.push({
         category: "drift",
+        target: file.file.target,
         path: file.file.displayPath,
         message: `${file.file.displayPath} is out of sync: ${file.reason}. Run "dot-agents sync" to update it.`,
       });

@@ -1,6 +1,10 @@
 import { z } from "zod";
 
-export const TARGETS = ["claude", "codex", "cursor"] as const;
+// Existing configs with no explicit targets must keep their original outputs.
+const MCP_TARGETS = ["claude", "codex", "cursor"] as const;
+export const RULE_TARGETS = ["windsurf", "cline", "copilot"] as const;
+export type RuleTarget = (typeof RULE_TARGETS)[number];
+export const TARGETS = [...MCP_TARGETS, ...RULE_TARGETS] as const;
 export type TargetName = (typeof TARGETS)[number];
 
 export const TargetSchema = z.enum(TARGETS);
@@ -53,7 +57,7 @@ export const McpServerSchema = z
     headers: HeaderRecordSchema.default({}),
     description: z.string().min(1).optional(),
     enabled: z.boolean().default(true),
-    targets: z.array(TargetSchema).min(1).optional(),
+    targets: z.array(z.enum(MCP_TARGETS)).min(1).optional(),
   })
   .strict()
   .superRefine((server, ctx) => {
@@ -132,10 +136,10 @@ export const ConfigSchema = z
     project: z
       .object({
         name: z.string().trim().min(1).optional(),
-        targets: TargetsSchema.default([...TARGETS]),
+        targets: TargetsSchema.default([...MCP_TARGETS]),
       })
       .strict()
-      .default({ targets: [...TARGETS] }),
+      .default({ targets: [...MCP_TARGETS] }),
     rules: z
       .object({
         files: z.array(z.string().min(1)).default([]),

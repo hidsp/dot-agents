@@ -1,0 +1,22 @@
+name: dot-agents
+description: Check generated coding agent rules for drift or run another dot-agents command.
+inputs:
+  command:
+    description: CLI command and optional space-separated arguments
+    required: false
+    default: doctor
+  working-directory:
+    description: Project directory containing .agents
+    required: false
+    default: "."
+runs:
+  using: composite
+  steps:
+    - name: Run dot-agents
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        DOT_AGENTS_COMMAND: ${{ inputs.command }}
+      run: |
+        read -r -a args <<< "$DOT_AGENTS_COMMAND"
+        npx --yes dot-agents-cli@0.2.0 "${args[@]}"

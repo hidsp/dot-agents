@@ -1,5 +1,6 @@
 export {
   TARGETS,
+  RULE_TARGETS,
   TargetSchema,
   MCP_TRANSPORTS,
   MCP_NAME_PATTERN,
@@ -15,6 +16,7 @@ export {
 } from "./core/schema.js";
 export type {
   TargetName,
+  RuleTarget,
   McpTransport,
   Manifest,
   McpServer,
@@ -43,6 +45,7 @@ export {
   CLAUDE_MARKDOWN,
   CODEX_MARKDOWN,
   CURSOR_RULE,
+  RULE_PATHS,
   CURSOR_MCP,
   CLAUDE_MCP,
   CODEX_CONFIG,
@@ -50,6 +53,7 @@ export {
   CompileError,
   compileClaude,
   compileCursor,
+  compileProjectRule,
   compileCodex,
   mergeCodexConfig,
 } from "./core/compiler.js";

@@ -17,6 +17,7 @@ import {
   compileClaude,
   compileCodex,
   compileCursor,
+  compileProjectRule,
   mergeCodexConfig,
   type CodexServerConfig,
   type CompiledFile,
@@ -294,6 +295,8 @@ export async function planSync(context: ProjectContext): Promise<SyncPlan> {
       const codex = compileCodex(input);
       compiled.push(codex.file);
       codexServers = codex.servers;
+    } else {
+      compiled.push(compileProjectRule(input, target));
     }
   }
 
@@ -578,5 +581,10 @@ export function targetLabel(target: TargetName): string {
   if (target === "codex") {
     return "OpenAI Codex CLI";
   }
-  return "Cursor";
+  return {
+    cursor: "Cursor",
+    windsurf: "Windsurf",
+    cline: "Cline",
+    copilot: "GitHub Copilot",
+  }[target];
 }

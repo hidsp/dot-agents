@@ -16,8 +16,9 @@ import {
   type ScannedSkill,
   type ScanResult,
 } from "./scanner.js";
-import { createDefaultConfig, TARGETS, type AgentsConfig, type TargetName } from "./schema.js";
-import { runSync, type SyncResult } from "./sync.js";
+import { RULE_PATHS } from "./compiler.js";
+import { createDefaultConfig, RULE_TARGETS, TARGETS, type AgentsConfig, type TargetName } from "./schema.js";
+import { runSync, targetLabel, type SyncResult } from "./sync.js";
 
 export interface PromptOption {
   value: string;
@@ -161,6 +162,11 @@ async function collectInteractiveSelections(
         label: "Cursor",
         hint: ".cursor/rules/dot-agents.mdc, .cursor/mcp.json",
       },
+      ...RULE_TARGETS.map((value) => ({
+        value,
+        label: targetLabel(value),
+        hint: RULE_PATHS[value],
+      })),
     ],
     initialValues: [...TARGETS],
     required: true,

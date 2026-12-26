@@ -5,6 +5,13 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-12-26
+
+### Added
+
+- Import and sync project rules for Windsurf (`.windsurfrules`), Cline (`.clinerules`), and GitHub Copilot (`.github/copilot-instructions.md`). All three support dry runs, backups, and drift checks.
+- Run `doctor` in CI with `hidsp/dot-agents@v0.2.0`. The composite Action accepts `command` and `working-directory` inputs.
+
 ## [0.1.1] - 2026-12-21
 
 ### Fixed
