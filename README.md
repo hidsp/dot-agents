@@ -11,6 +11,8 @@ Write your instructions once in `.agents/`. `dot-agents` compiles, validates, an
 [![license](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 [![node](https://img.shields.io/node/v/dot-agents-cli.svg)](https://nodejs.org)
 
+Listed in [HOL's Awesome AI Plugins catalog](https://github.com/hashgraph-online/awesome-ai-plugins/blob/main/README.md#tools--integrations) under **Tools & Integrations**.
+
 ## The problem
 
 Every AI coding agent wants its own file in its own format. Use two agents and you maintain two copies of the same rules. Use four and the copies drift, MCP servers get registered in one tool but not another, and nobody remembers which `CLAUDE.md` is current.
