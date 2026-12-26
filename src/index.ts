@@ -122,6 +122,8 @@ export type {
   DoctorOptions,
 } from "./core/doctor.js";
 
+export { PRESETS } from "./core/presets.js";
+export type { Preset } from "./core/presets.js";
 export { runInit, InitCancelledError } from "./core/init.js";
 export type {
   PromptOption,

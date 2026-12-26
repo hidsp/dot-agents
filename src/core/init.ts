@@ -17,6 +17,7 @@ import {
   type ScanResult,
 } from "./scanner.js";
 import { RULE_PATHS } from "./compiler.js";
+import { configurePreset, resolvePreset, writeStarter, writeTeamWorkflow, type Preset } from "./presets.js";
 import { createDefaultConfig, RULE_TARGETS, TARGETS, type AgentsConfig, type TargetName } from "./schema.js";
 import { runSync, targetLabel, type SyncResult } from "./sync.js";
 
@@ -47,6 +48,7 @@ export interface InitOptions {
   root: string;
   homeDir: string;
   yes: boolean;
+  preset?: Preset;
   prompter?: InitPrompter;
   onScan?: (scan: ScanResult) => void;
 }
@@ -217,15 +219,16 @@ export async function runInit(options: InitOptions): Promise<InitResult> {
     );
   }
 
-  const scan = await scanWorkspace({ root, homeDir });
+  const preset = await resolvePreset(homeDir, options.preset);
+  const scan = await scanWorkspace({ root, homeDir, projectOnly: preset !== undefined });
   options.onScan?.(scan);
 
   let selections: InitSelections;
-  if (options.yes) {
+  if (options.yes || preset !== undefined) {
     selections = {
       rules: scan.rules,
-      skills: scan.skills,
-      mcpServers: scan.mcpServers,
+      skills: preset === "minimal" ? [] : scan.skills,
+      mcpServers: preset === undefined || preset === "full" ? scan.mcpServers : [],
       targets: [...TARGETS],
       syncNow: true,
     };
@@ -239,6 +242,8 @@ export async function runInit(options: InitOptions): Promise<InitResult> {
   const projectName = await detectProjectName(root);
   const config = createDefaultConfig({ name: projectName, targets: selections.targets });
   config.mcp.servers = mergeSelectedMcpServers(selections.mcpServers);
+
+  if (preset) configurePreset(config, preset);
 
   const rulesDir = join(root, AGENTS_DIR, RULES_DIR);
   const skillsDir = join(root, AGENTS_DIR, SKILLS_DIR);
@@ -259,6 +264,18 @@ export async function runInit(options: InitOptions): Promise<InitResult> {
     skillsWritten.push(fileName);
   }
 
+  if (preset) {
+    if (rulesWritten.length === 0 && await writeStarter(rulesDir, "project.md", "# Project rules\n\nRun the test suite before submitting changes.\n")) {
+      rulesWritten.push("project.md");
+    }
+    if (preset !== "minimal") {
+      if (skillsWritten.length === 0 && await writeStarter(skillsDir, "review.md", "Review the diff for regressions and missing tests.\n")) {
+        skillsWritten.push("review.md");
+      }
+      await writeTeamWorkflow(root);
+    }
+    await writeStarter(root, ".agents/.gitignore", ".backup/\n");
+  }
   await saveConfig(root, config);
 
   const sync = selections.syncNow ? await runSync({ root, homeDir }) : null;

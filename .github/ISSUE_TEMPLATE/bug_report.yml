@@ -1,0 +1,32 @@
+name: Bug report
+description: Report a reproducible problem with the CLI, SDK, or GitHub Action.
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: For vulnerabilities, follow [SECURITY.md](https://github.com/hidsp/dot-agents/blob/main/SECURITY.md). Remove secrets and private paths from examples.
+  - type: input
+    id: environment
+    attributes:
+      label: dot-agents version, Node.js version, and operating system
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include the affected targets, commands, and a minimal sanitized config.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior and sanitized output
+    validations:
+      required: true

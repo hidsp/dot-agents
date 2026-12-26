@@ -140,7 +140,7 @@ export async function runDoctor(options: DoctorOptions): Promise<DoctorReport> {
   );
 
   for (const [name, server] of serverEntries) {
-    if (!server.enabled) {
+    if (plan.config.mcp.enabled === false || !server.enabled) {
       continue;
     }
     enabledServers += 1;

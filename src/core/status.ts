@@ -16,7 +16,7 @@ export async function runStatus(context: ProjectContext): Promise<StatusReport> 
     rules: plan.ruleCount,
     skills: plan.skillCount,
     servers: servers.length,
-    enabledServers: servers.filter((server) => server.enabled).length,
+    enabledServers: plan.config.mcp.enabled === false ? 0 : servers.filter((server) => server.enabled).length,
     targets: plan.config.project.targets.map((target) => ({
       target,
       synced: plan.files.every((file) => file.file.target !== target || file.action === "unchanged"),

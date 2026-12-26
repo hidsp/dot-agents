@@ -296,7 +296,7 @@ export async function planSync(context: ProjectContext): Promise<SyncPlan> {
     } else if (target === "codex") {
       const codex = compileCodex(input);
       compiled.push(codex.file);
-      codexServers = codex.servers;
+      if (config.mcp.enabled !== false) codexServers = codex.servers;
     } else {
       compiled.push(compileProjectRule(input, target));
     }

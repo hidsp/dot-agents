@@ -4,12 +4,14 @@
 
 Write your instructions once in `.agents/`. `dot-agents` compiles, validates, and syncs them to Claude Code, OpenAI Codex CLI, Cursor, Windsurf, Cline, and GitHub Copilot in a single command.
 
-![dot-agents terminal demo](./assets/demo.svg)
+**v1.0.0 is the first stable release.** The CLI and public TypeScript SDK follow semantic versioning. Existing v0.3.0 projects keep their version 1 TOML configuration. No migration or reinitialization is required.
 
 [![npm version](https://img.shields.io/npm/v/dot-agents-cli.svg)](https://www.npmjs.com/package/dot-agents-cli)
 [![CI](https://github.com/hidsp/dot-agents/actions/workflows/ci.yml/badge.svg)](https://github.com/hidsp/dot-agents/actions/workflows/ci.yml)
 [![license](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
-[![node](https://img.shields.io/node/v/dot-agents-cli.svg)](https://nodejs.org)
+[![Node.js 20+](https://img.shields.io/badge/node-%3E%3D20-43853d)](https://nodejs.org)
+
+![dot-agents terminal demo](./assets/demo.svg)
 
 Listed in [HOL's Awesome AI Plugins catalog](https://github.com/hashgraph-online/awesome-ai-plugins/blob/main/README.md#tools--integrations) under **Tools & Integrations**.
 
@@ -39,13 +41,56 @@ For CI or scripted setup:
 npx dot-agents-cli init --yes
 ```
 
-Then commit `.agents/` and keep every agent in sync:
+For the shorter commands below, install the CLI with `npm install --global dot-agents-cli`. Review imported files, exclude `.agents/.backup/` from Git, and commit only shareable settings.
 
 ```sh
 git add .agents && git commit -m "chore: adopt dot-agents"
 dot-agents sync
 dot-agents doctor
 ```
+
+## Initialization presets
+
+Choose one preset in a fresh project. Each runs without prompts, imports project rules, writes a starter rule if needed, selects all six targets, and performs the first sync. Presets skip home directory imports.
+
+| Command | What it sets up |
+| --- | --- |
+| `dot-agents init --preset minimal` | Rules only. Skills and MCP sync are disabled. |
+| `dot-agents init --preset team` | Shared rules, imported Claude commands or a starter review skill, and a GitHub Actions drift check. MCP sync stays disabled. |
+| `dot-agents init --preset full` | Team setup plus project MCP imports and disabled local and HTTP server examples. Review the examples before enabling them. |
+
+Team and full preserve an existing `.github/workflows/dot-agents.yml`. Commit the generated project outputs so the workflow can compare them with your sources. Full can update managed Codex home settings when active servers are configured. For minimal and team, `[mcp]` has `enabled = false` so existing MCP files stay untouched. Adding a server with `dot-agents add mcp` enables MCP sync.
+
+To choose a default for new projects, create `~/.config/dot-agents/config.toml` under your home directory (or the directory passed to `--home`).
+
+```toml
+[init]
+preset = "team"
+```
+
+An explicit `--preset` wins. Without a local flag or global default, `init` remains interactive and `init --yes` imports all discovered settings, including home settings.
+
+## Shell completion
+
+Install the CLI globally, then use the line for your shell. For Bash, Zsh, and PowerShell, add the line to your shell profile to load completions in future sessions.
+
+```sh
+# Bash
+source <(dot-agents completion bash)
+
+# Zsh, after compinit
+source <(dot-agents completion zsh)
+
+# Fish
+mkdir -p ~/.config/fish/completions
+dot-agents completion fish > ~/.config/fish/completions/dot-agents.fish
+```
+
+```powershell
+dot-agents completion powershell | Out-String | Invoke-Expression
+```
+
+Try typing `dot-agents init --preset ` and pressing Tab. The command prints a native script to standard output and leaves shell profiles unchanged.
 
 ## What gets generated
 
@@ -76,6 +121,8 @@ MCP server targets are limited to `claude`, `codex`, and `cursor`.
 
 | Command | Description |
 | --- | --- |
+| `dot-agents completion <shell>` | Print completions for Bash, Zsh, Fish, or PowerShell |
+| `dot-agents init --preset <name>` | Initialize a minimal, team, or full project without prompts |
 | `dot-agents init [--yes]` | Scan for existing agent configs and create `.agents/` interactively (or import everything with `--yes`) |
 | `dot-agents sync [--dry-run] [--watch]` | Compile `.agents/` into all configured targets |
 | `dot-agents status` | Show sync health for each configured target, active rule and skill counts, and configured and enabled MCP server counts |
@@ -135,10 +182,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - uses: hidsp/dot-agents@v0.3.0
+      - uses: hidsp/dot-agents@v1.0.0
 ```
 
-The Action runs `npx --yes dot-agents-cli@0.3.0 doctor` in the repository root. Set `with.working-directory` for a subproject or `with.command` to `sync --dry-run` to preview changes. Only `doctor` fails on drift. It also checks configured MCP executables, environment variables, and managed Codex home settings on the runner.
+The Action runs `npx --yes dot-agents-cli@1.0.0 doctor` in the repository root. Set `with.working-directory` for a subproject or `with.command` to `sync --dry-run` to preview changes. Only `doctor` fails on drift. It also checks configured MCP executables, environment variables, and managed Codex home settings on the runner.
 
 ## Configuration
 
@@ -268,7 +315,7 @@ const report: DoctorReport = await runDoctor(context);
 console.log(report.issues);
 ```
 
-`validateConfig` accepts an unknown object, applies schema defaults, and throws `ConfigError` on invalid input. Use `parseConfig` for TOML text. To initialize a new project and register a server, run the following once in a trusted workspace. Initialization imports project and home settings and syncs immediately.
+`validateConfig` accepts an unknown object, applies schema defaults, and throws `ConfigError` on invalid input. Use `parseConfig` for TOML text. To initialize a new project and register a server, run the following once in a trusted workspace. The team preset imports project settings and syncs immediately.
 
 ```ts
 import {
@@ -276,7 +323,7 @@ import {
 } from "dot-agents-cli";
 
 const context = resolveContext({});
-await runInit({ ...context, yes: true });
+await runInit({ ...context, yes: true, preset: "team" });
 const { config } = await addMcpServer({
   root: context.root,
   name: "docs",

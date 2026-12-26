@@ -101,7 +101,7 @@ export function serializeConfig(config: AgentsConfig): string {
   };
 
   const serverNames = Object.keys(config.mcp.servers).sort();
-  if (serverNames.length > 0) {
+  if (serverNames.length > 0 || config.mcp.enabled !== undefined) {
     const servers: Record<string, unknown> = {};
     for (const name of serverNames) {
       const server = config.mcp.servers[name];
@@ -109,7 +109,7 @@ export function serializeConfig(config: AgentsConfig): string {
         servers[name] = serializeServer(server);
       }
     }
-    document.mcp = { servers };
+    document.mcp = config.mcp.enabled === undefined ? { servers } : { enabled: config.mcp.enabled, servers };
   }
 
   return `${stringifyToml(document).trimEnd()}\n`;

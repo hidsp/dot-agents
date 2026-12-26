@@ -161,6 +161,7 @@ export const ConfigSchema = z
       .default({ header: true, backup: true }),
     mcp: z
       .object({
+        enabled: z.boolean().optional(),
         servers: z.record(z.string().regex(MCP_NAME_PATTERN, "Invalid MCP server name"), McpServerSchema).default({}),
       })
       .strict()

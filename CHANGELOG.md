@@ -5,6 +5,23 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.0] - 2026-12-26
+
+First stable release of the CLI and TypeScript SDK. Existing version 1 TOML files remain valid and require no migration.
+
+### Added
+
+- Generate Bash, Zsh, Fish, and PowerShell completions for both executable names, including command flags and preset choices.
+- Initialize rules only with `--preset minimal`, add shared skills and a CI drift check with `team`, or include project MCP imports and disabled stdio and HTTP examples with `full`.
+- Choose a global default in `~/.config/dot-agents/config.toml`. An explicit preset overrides that default. Presets scan project files only and select all six rule targets.
+- Use `mcp.enabled = false` to leave existing MCP outputs untouched. The SDK exposes the preset type and supported values.
+- Added structured bug reports, feature requests, a pull request checklist, and coordinated vulnerability disclosure guidance.
+
+### Changed
+
+- The composite GitHub Action and generated team workflow target v1.0.0.
+- The animated terminal demo walks through initialization, status, synchronization, and diagnostics with all six tools.
+
 ## [0.3.0] - 2026-12-26
 
 ### Added

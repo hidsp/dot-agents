@@ -19,4 +19,4 @@ runs:
         DOT_AGENTS_COMMAND: ${{ inputs.command }}
       run: |
         read -r -a args <<< "$DOT_AGENTS_COMMAND"
-        npx --yes dot-agents-cli@0.3.0 "${args[@]}"
+        npx --yes dot-agents-cli@1.0.0 "${args[@]}"

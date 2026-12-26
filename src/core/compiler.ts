@@ -321,8 +321,10 @@ export function compileProjectRule(input: CompileInput, target: RuleTarget): Com
 export function compileClaude(input: CompileInput): CompiledFile[] {
   const files: CompiledFile[] = [
     projectFile("claude", CLAUDE_MARKDOWN, "markdown", composeRulesDocument(input)),
-    projectFile("claude", CLAUDE_MCP, "json", buildJsonMcpConfig(input.config, "claude")),
   ];
+  if (input.config.mcp.enabled !== false) {
+    files.push(projectFile("claude", CLAUDE_MCP, "json", buildJsonMcpConfig(input.config, "claude")));
+  }
 
   if (input.config.skills.enabled) {
     const skills = [...input.skills].sort((left, right) => left.name.localeCompare(right.name));
@@ -334,15 +336,18 @@ export function compileClaude(input: CompileInput): CompiledFile[] {
 }
 
 export function compileCursor(input: CompileInput): CompiledFile[] {
-  return [
+  const files = [
     projectFile(
       "cursor",
       CURSOR_RULE,
       "mdc",
       composeRulesDocument(input, CURSOR_FRONTMATTER),
     ),
-    projectFile("cursor", CURSOR_MCP, "json", buildJsonMcpConfig(input.config, "cursor")),
   ];
+  if (input.config.mcp.enabled !== false) {
+    files.push(projectFile("cursor", CURSOR_MCP, "json", buildJsonMcpConfig(input.config, "cursor")));
+  }
+  return files;
 }
 
 export function compileCodex(input: CompileInput): CodexCompilation {

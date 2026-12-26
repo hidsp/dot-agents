@@ -14,6 +14,8 @@ import {
 import { Command, Option } from "commander";
 import pc from "picocolors";
 import { addMcpServer } from "./core/add-mcp.js";
+import { completionScript, SHELLS, type Shell } from "./completion.js";
+import { PRESETS, type Preset } from "./core/presets.js";
 import { ConfigError } from "./core/config.js";
 import { runDoctor, type DoctorReport } from "./core/doctor.js";
 import {
@@ -246,6 +248,7 @@ interface DirectoryOptions {
 
 interface InitActionOptions extends DirectoryOptions {
   yes?: boolean;
+  preset?: Preset;
 }
 
 interface SyncActionOptions extends DirectoryOptions {
@@ -321,9 +324,19 @@ export function buildProgram(): Command {
       ].join("\n"),
     );
 
+  program.command("completion")
+    .description("Print native shell completions for bash, zsh, fish, or powershell")
+    .argument("<shell>", "Shell name", (value: string) => {
+      const shell = SHELLS.find((name) => name === value);
+      if (!shell) throw new ConfigError("Expected shell: " + SHELLS.join(", "));
+      return shell;
+    })
+    .action((shell: Shell) => { console.log(completionScript(shell)); });
+
   addDirectoryOptions(
     program
       .command("init")
+      .addOption(new Option("--preset <name>", "Initialize without prompts").choices(PRESETS))
       .description("Scan existing agent configs and create a unified .agents/ directory")
       .option("--yes", "Import every discovered config without prompting"),
   )
@@ -333,19 +346,13 @@ export function buildProgram(): Command {
     )
     .action(async (options: InitActionOptions) => {
       const context = resolveContext({ dir: options.dir, home: options.home });
-      const interactive = options.yes !== true;
-      if (interactive && process.stdin.isTTY !== true) {
-        throw new ConfigError(
-          "Interactive init requires a TTY. Re-run with --yes for non-interactive setup.",
-        );
-      }
-
       intro(pc.bgCyan(pc.black(" dot-agents ")));
       const result = await runInit({
         root: context.root,
         homeDir: context.homeDir,
-        yes: !interactive,
-        prompter: interactive ? clackPrompter : undefined,
+        yes: options.yes === true,
+        preset: options.preset,
+        prompter: process.stdin.isTTY ? clackPrompter : undefined,
         onScan: printScanSummary,
       });
       printInitResult(result, context);

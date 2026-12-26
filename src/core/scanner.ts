@@ -75,6 +75,7 @@ export interface ScanResult {
 }
 
 export interface ScanOptions {
+  projectOnly?: boolean;
   root: string;
   homeDir: string;
 }
@@ -526,6 +527,8 @@ export async function scanWorkspace(options: ScanOptions): Promise<ScanResult> {
   await scanJsonMcp(join(root, ".cursor", "mcp.json"), "project", ".cursor/mcp.json", "cursor-json");
 
   // Global rules and commands.
+  if (options.projectOnly) return result;
+
   await addRule(join(homeDir, ".claude", "CLAUDE.md"), "global", "claude", "claude");
   await addRule(join(homeDir, ".codex", "AGENTS.md"), "global", "agents", "codex");
   await addRule(join(homeDir, ".cursorrules"), "global", "cursorrules", "cursorrules");
