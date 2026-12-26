@@ -77,6 +77,8 @@ export interface PlannedFile {
 }
 
 export interface SyncPlan {
+  ruleCount: number;
+  skillCount: number;
   context: ProjectContext;
   config: AgentsConfig;
   manifest: Manifest;
@@ -343,7 +345,7 @@ export async function planSync(context: ProjectContext): Promise<SyncPlan> {
     }
   }
 
-  return { context, config, manifest, files, codexManagedServers };
+  return { context, config, manifest, files, codexManagedServers, ruleCount: rules.length, skillCount: skills.length };
 }
 
 export async function applySyncPlan(plan: SyncPlan, dryRun = false): Promise<SyncResult> {

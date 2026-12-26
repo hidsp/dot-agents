@@ -78,11 +78,28 @@ MCP server targets are limited to `claude`, `codex`, and `cursor`.
 | --- | --- |
 | `dot-agents init [--yes]` | Scan for existing agent configs and create `.agents/` interactively (or import everything with `--yes`) |
 | `dot-agents sync [--dry-run] [--watch]` | Compile `.agents/` into all configured targets |
+| `dot-agents status` | Show sync health for each configured target, active rule and skill counts, and configured and enabled MCP server counts |
 | `dot-agents doctor` | Audit generated files, MCP executables on `PATH`, referenced environment variables, and drift. Exits 1 when issues are found |
+| `dot-agents doctor --fix` | Recreate missing source directories, sync configured outputs, remove unchanged files from removed targets, then repeat diagnostics |
 | `dot-agents add mcp <name> --command <cmd> [--args <args...>] [--env KEY=VALUE]... [--force]` | Register an MCP server in `.agents/config.toml` and sync immediately |
 | `dot-agents --version` | Print the version |
 
 All project commands accept `--dir <path>` (workspace root, default: current directory) and `--home <path>` (home directory to scan and sync, default: your user home).
+
+### Check and repair a project
+
+```sh
+dot-agents status
+dot-agents doctor
+dot-agents sync --dry-run
+dot-agents doctor --fix
+```
+
+`status` reads the current config and compares expected outputs with files on disk. A target shows **Drifted** if even one output differs or is missing. Use `doctor` for a failing exit code in CI and for MCP environment and executable checks.
+
+`doctor --fix` requires a valid config. It creates missing `.agents/rules/` and `.agents/skills/` directories and applies the same sync and backup settings as `sync`. Review your source files first. Missing source content cannot be recovered, and edits to active generated outputs can be overwritten.
+
+After removing a target from `project.targets`, use `doctor --fix` to clean up its project files. Cleanup only deletes recognized outputs whose content matches the last recorded manifest hash. It preserves modified or linked outputs and never deletes shared Codex home settings. The dry run above previews sync changes only. Missing MCP binaries and environment variables still require manual fixes.
 
 ### Examples
 
@@ -118,10 +135,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - uses: hidsp/dot-agents@v0.2.0
+      - uses: hidsp/dot-agents@v0.3.0
 ```
 
-The Action runs `npx --yes dot-agents-cli@0.2.0 doctor` in the repository root. Set `with.working-directory` for a subproject or `with.command` to `sync --dry-run` to preview changes. Only `doctor` fails on drift. It also checks configured MCP executables, environment variables, and managed Codex home settings on the runner.
+The Action runs `npx --yes dot-agents-cli@0.3.0 doctor` in the repository root. Set `with.working-directory` for a subproject or `with.command` to `sync --dry-run` to preview changes. Only `doctor` fails on drift. It also checks configured MCP executables, environment variables, and managed Codex home settings on the runner.
 
 ## Configuration
 
@@ -224,14 +241,52 @@ flowchart LR
   CFG --> DOCTOR
 ```
 
-## Programmatic API
+## Programmatic SDK
+
+Install with `npm install dot-agents-cli`. The ESM package includes TypeScript declarations. Importing it starts no prompts or filesystem operations.
 
 ```ts
-import { runInit, runSync, runDoctor, loadConfig, resolveContext } from "dot-agents-cli";
+import {
+  loadConfig, resolveContext, runDoctor, runStatus, runSync, validateConfig,
+  type DoctorReport, type DotAgentsConfig, type SyncResult,
+} from "dot-agents-cli";
 
 const context = resolveContext({});
-const result = await runSync(context, { dryRun: true });
-console.log(result.files.map((file) => file.file.displayPath));
+const { config } = await loadConfig(context.root);
+const proposed: DotAgentsConfig = validateConfig({
+  ...config,
+  project: { ...config.project, targets: ["claude", "copilot"] },
+});
+console.log("Proposed targets", proposed.project.targets);
+
+// These operations read the saved configuration.
+const status = await runStatus(context);
+console.table(status.targets);
+const preview: SyncResult = await runSync(context, { dryRun: true });
+console.log("Pending writes", preview.changed);
+const report: DoctorReport = await runDoctor(context);
+console.log(report.issues);
+```
+
+`validateConfig` accepts an unknown object, applies schema defaults, and throws `ConfigError` on invalid input. Use `parseConfig` for TOML text. To initialize a new project and register a server, run the following once in a trusted workspace. Initialization imports project and home settings and syncs immediately.
+
+```ts
+import {
+  addMcpServer, resolveContext, runDoctor, runInit, type McpServerConfig,
+} from "dot-agents-cli";
+
+const context = resolveContext({});
+await runInit({ ...context, yes: true });
+const { config } = await addMcpServer({
+  root: context.root,
+  name: "docs",
+  command: "node",
+  args: ["scripts/docs-server.js"],
+});
+const server: McpServerConfig | undefined = config.mcp.servers.docs;
+console.log(server?.transport);
+const { repairs, issues } = await runDoctor({ ...context, fix: true });
+console.log(repairs, issues);
 ```
 
 ## Requirements

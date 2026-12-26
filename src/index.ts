@@ -21,6 +21,8 @@ export type {
   Manifest,
   McpServer,
   AgentsConfig,
+  AgentsConfig as DotAgentsConfig,
+  McpServer as McpServerConfig,
   DefaultConfigOptions,
 } from "./core/schema.js";
 
@@ -34,6 +36,7 @@ export {
   ConfigError,
   formatZodError,
   parseConfig,
+  validateConfig,
   serializeConfig,
   getConfigPath,
   loadConfig,
@@ -105,6 +108,10 @@ export type {
   WatchOptions,
   WatchHandle,
 } from "./core/sync.js";
+
+export { runStatus } from "./core/status.js";
+export type { StatusReport } from "./core/status.js";
+export type { DoctorRepairs } from "./core/repair.js";
 
 export { findExecutable, runDoctor } from "./core/doctor.js";
 export type {

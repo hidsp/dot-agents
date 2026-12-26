@@ -5,6 +5,18 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-12-26
+
+### Added
+
+- `dot-agents status` reports sync health for each configured target, active rules and skills, and configured and enabled MCP servers without writing files.
+- `dot-agents doctor --fix` repairs drift, restores missing source directories, and removes unchanged project outputs for removed targets. It preserves edited orphans and checks for remaining issues.
+- The typed SDK now exports `validateConfig`, `runStatus`, `DotAgentsConfig`, `McpServerConfig`, `StatusReport`, and `DoctorRepairs`.
+
+### Changed
+
+- The composite GitHub Action runs `dot-agents-cli@0.3.0`.
+
 ## [0.2.0] - 2026-12-26
 
 ### Added

@@ -2,6 +2,7 @@ import { constants } from "node:fs";
 import { access, stat } from "node:fs/promises";
 import { isAbsolute, join, resolve } from "node:path";
 import { collectServerEnvReferences, type TargetName } from "./schema.js";
+import { repairProject, type DoctorRepairs } from "./repair.js";
 import { planSync, type ProjectContext } from "./sync.js";
 
 export type DiagnosticCategory = "drift" | "executable" | "env";
@@ -16,6 +17,7 @@ export interface Diagnostic {
 }
 
 export interface DoctorReport {
+  repairs?: DoctorRepairs;
   issues: Diagnostic[];
   checked: {
     files: number;
@@ -32,6 +34,7 @@ export interface FindExecutableOptions {
 }
 
 export interface DoctorOptions extends ProjectContext {
+  fix?: boolean;
   env?: Record<string, string | undefined>;
   platform?: NodeJS.Platform;
   pathValue?: string;
@@ -104,7 +107,12 @@ export async function runDoctor(options: DoctorOptions): Promise<DoctorReport> {
   const pathValue = options.pathValue ?? env.PATH ?? env.Path ?? "";
   const pathExt = options.pathExt ?? env.PATHEXT ?? DEFAULT_WINDOWS_PATH_EXT;
 
-  const plan = await planSync(context);
+  let plan = await planSync(context);
+  let repairs: DoctorRepairs | undefined;
+  if (options.fix) {
+    repairs = await repairProject(plan);
+    plan = await planSync(context);
+  }
   const issues: Diagnostic[] = [];
 
   for (const file of plan.files) {
@@ -165,6 +173,7 @@ export async function runDoctor(options: DoctorOptions): Promise<DoctorReport> {
   }
 
   return {
+    ...(repairs && { repairs }),
     issues,
     checked: {
       files: plan.files.length,

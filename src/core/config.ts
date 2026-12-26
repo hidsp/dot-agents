@@ -36,6 +36,10 @@ export function parseConfig(text: string, source = ".agents/config.toml"): Agent
     throw new ConfigError(`Invalid TOML in ${source}: ${detail}`);
   }
 
+  return validateConfig(raw, source);
+}
+
+export function validateConfig(raw: unknown, source = "config"): AgentsConfig {
   const result = ConfigSchema.safeParse(raw);
   if (!result.success) {
     throw new ConfigError(`Invalid configuration in ${source}: ${formatZodError(result.error)}`);
