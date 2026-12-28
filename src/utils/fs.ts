@@ -145,14 +145,8 @@ const DIFF_CONTEXT_LINES = 3;
 const MAX_LCS_CELLS = 16_000_000;
 
 function splitLines(text: string): string[] {
-  if (text === "") {
-    return [];
-  }
-  const lines = text.replace(/\r\n/g, "\n").split("\n");
-  if (lines[lines.length - 1] === "") {
-    lines.pop();
-  }
-  return lines;
+  // Keep the terminator in the comparison so CRLF and final-newline drift get real hunks.
+  return text.match(/[^\n]*\n|[^\n]+$/g) ?? [];
 }
 
 function buildOperations(oldLines: string[], newLines: string[]): DiffOperation[] {
@@ -263,7 +257,8 @@ export function generateUnifiedDiff(fileName: string, oldText: string, newText: 
     output.push(`@@ -${oldStart},${oldLines.length} +${newStart},${newLines.length} @@`);
     for (const operation of slice) {
       const prefix = operation.type === "add" ? "+" : operation.type === "remove" ? "-" : " ";
-      output.push(`${prefix}${operation.text}`);
+      output.push(prefix + operation.text.replace(/\n$/, ""));
+      if (!operation.text.endsWith("\n")) output.push("\\ No newline at end of file");
     }
   }
 

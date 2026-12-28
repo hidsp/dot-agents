@@ -5,6 +5,22 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-12-28
+
+### Added
+
+- Install rules, skills and MCP templates from public GitHub repositories, subpaths and direct HTTPS URLs with `dot-agents install <source>`. Try `dot-agents install github:hidsp/dot-agents/examples/review-pack`.
+- Track source revisions, SHA-256 hashes and ownership in `.agents/.lock.json`. Commit the lockfile alongside the vendored files for offline sync.
+- Refresh installed packs and sync once with `dot-agents update`. Use `update --frozen` to restore the locked GitHub commits and verify HTTPS content without advancing the lock.
+- Review all active targets with `dot-agents diff`. It prints colorized unified diffs, writes nothing and exits 1 on drift.
+- Use the typed `runInstall` and `runUpdate` SDK exports and shell completions for the new commands.
+
+### Safety and compatibility
+
+- New MCP templates start disabled for review. Name collisions and local edits stop updates. Changed, active server definitions require explicit deactivation before replacement.
+- Fixed shared nested config defaults across SDK calls and missing diff hunks for newline-only changes.
+- The composite GitHub Action and generated team workflow target v1.1.0. Existing version 1 TOML configurations need no migration.
+
 ## [1.0.0] - 2026-12-26
 
 First stable release of the CLI and TypeScript SDK. Existing version 1 TOML files remain valid and require no migration.

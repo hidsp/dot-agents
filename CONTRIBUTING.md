@@ -37,7 +37,10 @@ src/
     schema.ts       Zod schemas for config.toml and MCP servers
     config.ts       Config load/save and TOML serialization
     scanner.ts      Detection and import of legacy agent configs
-    compiler.ts     Target adapters (Claude Code, Codex CLI, Cursor)
+    compiler.ts     Target adapters for all six tools
+    pack-source.ts  GitHub and HTTPS downloads
+    pack-lock.ts    Lockfile validation, hashes and MCP templates
+    packs.ts        Install, refresh and sync remote packs
     sync.ts         Sync planning, safe writes, watch mode
     doctor.ts       Drift, PATH, and environment diagnostics
     init.ts         Interactive and --yes initialization

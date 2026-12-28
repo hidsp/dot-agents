@@ -6,5 +6,7 @@ export default defineConfig({
     include: ["tests/**/*.test.ts"],
     pool: "threads",
     restoreMocks: true,
+    unstubGlobals: true,
+    setupFiles: ["./tests/offline.ts"],
   },
 });

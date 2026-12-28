@@ -24,6 +24,7 @@ import {
   type InitPrompter,
   type InitResult,
 } from "./core/init.js";
+import { runInstall, runUpdate, type PackResult } from "./core/packs.js";
 import { runStatus, type StatusReport } from "./core/status.js";
 import type { ScanResult } from "./core/scanner.js";
 import {
@@ -95,6 +96,26 @@ function displayBackupPath(root: string, backupPath: string): string {
   return toPosixPath(backupPath);
 }
 
+function printPacks(result: PackResult, root: string): void {
+  if (!result.sync) {
+    console.log("No remote packs installed.");
+    return;
+  }
+  for (const pack of result.packs) {
+    console.log(pc.green("ok"), pack.source, pc.dim(pack.revision), "·", pack.files.length, "file(s)");
+    if (pack.servers.length) {
+      console.log("MCP templates:", pack.servers.map(({ name }) => name).join(", "));
+      console.log(pc.yellow("Review new templates in .agents/config.toml before enabling them."));
+    }
+  }
+  printSyncResult(result.sync, root);
+}
+
+function printDiff(file: SyncResult["files"][number]): void {
+  const diff = generateUnifiedDiff(file.file.displayPath, file.previousContent ?? "", file.file.content);
+  console.log(colorizeDiff(diff).replace(/\n$/, ""));
+}
+
 function printSyncResult(result: SyncResult, root: string): void {
   const changed = result.files.filter((file) => file.action !== "unchanged");
 
@@ -106,12 +127,7 @@ function printSyncResult(result: SyncResult, root: string): void {
     for (const file of changed) {
       const verb = file.action === "create" ? pc.green("create") : pc.yellow("update");
       console.log(`\n${verb} ${pc.bold(file.file.displayPath)} ${pc.dim(`(${file.reason})`)}`);
-      const diff = generateUnifiedDiff(
-        file.file.displayPath,
-        file.previousContent ?? "",
-        file.file.content,
-      );
-      console.log(colorizeDiff(diff).replace(/\n$/, ""));
+      printDiff(file);
     }
     console.log(
       `\n${pc.cyan("dry-run")} ${changed.length} file(s) would change. No files were written.`,
@@ -319,6 +335,9 @@ export function buildProgram(): Command {
         "  $ dot-agents add mcp github --command npx --args -y @modelcontextprotocol/server-github",
         "  $ dot-agents sync --dry-run",
         "  $ dot-agents sync --watch",
+        "  $ dot-agents install github:owner/repo/rules",
+        "  $ dot-agents update",
+        "  $ dot-agents diff",
         "  $ dot-agents status",
         "  $ dot-agents doctor --fix",
       ].join("\n"),
@@ -392,6 +411,37 @@ export function buildProgram(): Command {
       const result = await runSync(context, { dryRun: options.dryRun === true });
       printSyncResult(result, context.root);
     });
+
+  addDirectoryOptions(
+    program.command("install <source>")
+      .description("Install a pack from github:owner/repo[/path] or a direct HTTPS URL and sync"),
+  ).action(async (source: string, options: DirectoryOptions) => {
+    const context = resolveContext(options);
+    printPacks(await runInstall(context, source), context.root);
+  });
+
+  addDirectoryOptions(
+    program.command("update")
+      .description("Refresh installed packs and sync the configured targets")
+      .option("--frozen", "Restore the recorded revisions and verify hashes without changing the lockfile"),
+  ).action(async (options: DirectoryOptions & { frozen?: boolean }) => {
+    const context = resolveContext(options);
+    printPacks(await runUpdate(context, { frozen: options.frozen }), context.root);
+  });
+
+  addDirectoryOptions(
+    program.command("diff").description("Print unified diffs without writing files. Exit 1 on drift"),
+  ).action(async (options: DirectoryOptions) => {
+    const result = await runSync(resolveContext(options), { dryRun: true });
+    if (result.changed === 0) {
+      console.log(pc.green("ok") + " Everything is in sync.");
+      return;
+    }
+    for (const file of result.files) {
+      if (file.action !== "unchanged") printDiff(file);
+    }
+    process.exitCode = 1;
+  });
 
   addDirectoryOptions(
     program.command("status").description("Show configured targets, source counts, and sync health"),

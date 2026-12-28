@@ -139,13 +139,13 @@ export const ConfigSchema = z
         targets: TargetsSchema.default([...MCP_TARGETS]),
       })
       .strict()
-      .default({ targets: [...MCP_TARGETS] }),
+      .default(() => ({ targets: [...MCP_TARGETS] })),
     rules: z
       .object({
         files: z.array(z.string().min(1)).default([]),
       })
       .strict()
-      .default({ files: [] }),
+      .default(() => ({ files: [] })),
     skills: z
       .object({
         enabled: z.boolean().default(true),
@@ -165,7 +165,7 @@ export const ConfigSchema = z
         servers: z.record(z.string().regex(MCP_NAME_PATTERN, "Invalid MCP server name"), McpServerSchema).default({}),
       })
       .strict()
-      .default({ servers: {} }),
+      .default(() => ({ servers: {} })),
   })
   .strict();
 

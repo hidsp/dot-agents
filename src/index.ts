@@ -154,3 +154,8 @@ export {
   colorizeDiff,
 } from "./utils/fs.js";
 export type { DiffLineType } from "./utils/fs.js";
+
+export { runInstall, runUpdate } from "./core/packs.js";
+export type { PackResult } from "./core/packs.js";
+export { LOCK_FILE } from "./core/pack-lock.js";
+export type { LockedPack, PackLock } from "./core/pack-lock.js";

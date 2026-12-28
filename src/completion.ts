@@ -7,6 +7,9 @@ const common = "--dir --home --help";
 const commands = {
   init: "--yes --preset " + common,
   sync: "--dry-run --watch " + common,
+  install: common,
+  update: "--frozen " + common,
+  diff: common,
   status: common,
   doctor: "--fix " + common,
   add: "mcp --command --args --env --force " + common,

@@ -4,7 +4,7 @@
 
 Write your instructions once in `.agents/`. `dot-agents` compiles, validates, and syncs them to Claude Code, OpenAI Codex CLI, Cursor, Windsurf, Cline, and GitHub Copilot in a single command.
 
-**v1.0.0 is the first stable release.** The CLI and public TypeScript SDK follow semantic versioning. Existing v0.3.0 projects keep their version 1 TOML configuration. No migration or reinitialization is required.
+**New in v1.1.0** · [Install shared packs](#remote-packs), lock their revisions, and [review drift](#review-drift) with `dot-agents diff`. The stable CLI and TypeScript SDK follow semantic versioning. Existing version 1 TOML projects need no migration.
 
 [![npm version](https://img.shields.io/npm/v/dot-agents-cli.svg)](https://www.npmjs.com/package/dot-agents-cli)
 [![CI](https://github.com/hidsp/dot-agents/actions/workflows/ci.yml/badge.svg)](https://github.com/hidsp/dot-agents/actions/workflows/ci.yml)
@@ -70,6 +70,67 @@ preset = "team"
 
 An explicit `--preset` wins. Without a local flag or global default, `init` remains interactive and `init --yes` imports all discovered settings, including home settings.
 
+## Remote packs
+
+Run `install` in an initialized project. Try the [review pack](./examples/review-pack) in this repository. It adds a regression testing rule and a Claude review command.
+
+```sh
+dot-agents install github:hidsp/dot-agents/examples/review-pack
+git diff
+dot-agents status
+```
+
+`install` fetches the source, records ownership in `.agents/.lock.json` and syncs your active targets. A second install of the same source refreshes that pack. Review the upstream content first. Rules and skills can influence what an agent does.
+
+| Source | What gets imported |
+| --- | --- |
+| `github:owner/repo` | A public repository at its default branch HEAD, pinned to one commit for the entire download |
+| `github:owner/repo/path/to/pack` | A pack directory, a `rules` or `skills` directory, or one file at the requested path |
+| `https://example.org/rules/style.md` | A single rule at `.agents/rules/vendor-style.md` |
+| `https://example.org/skills/review.md` | A single skill at `.agents/skills/vendor-review.md` |
+| `https://example.org/mcp.json` | Server templates from `mcpServers`. A TOML file can supply `[mcp.servers.<name>]` instead. |
+
+### Publish a pack
+
+Put these files at the pack root or in its `.agents/` directory. When both layouts exist, `.agents/` wins. All sections are optional.
+
+```text
+rules/
+  style.md
+skills/
+  review.md
+config.toml
+```
+
+- Markdown in `rules/` and `skills/` becomes `vendor-<name>.md` in the corresponding local directory. Names are lowercased and sanitized. `skills/<name>/SKILL.md` and `<name>.skill.md` also work as skill sources when selected directly. A repository with no pack layout may supply a standalone `AGENTS.md` or `CLAUDE.md` rule.
+- `config.toml` uses the [project schema](#configuration). Only server definitions are imported. Alternatively, supply `.mcp.json` or `mcp.json` with a top-level `mcpServers` object. Keep credentials in environment placeholders.
+- New MCP templates start **disabled**. Review the command, arguments, URL, and environment references before setting `enabled = true` on the server and running `dot-agents sync`. If the project disables MCP globally, also enable it under `[mcp]`. An update preserves local activation for unchanged templates. Disable an active template before accepting changes to it.
+- Imports respect the skills setting and append new rules to an explicit `rules.files` list. Config edits use the standard TOML serializer, which may reformat the file and remove comments. Name collisions and locally edited vendor files stop the operation.
+- Use direct, credential-free HTTPS URLs without query strings, fragments, or redirects. Downloads are limited to 64 files and 5 MiB per pack. GitHub API rate limits apply.
+
+### Update and reproduce a setup
+
+```sh
+dot-agents update           # Refresh all packs, rewrite the lock, then sync once
+dot-agents update --frozen  # Fetch the locked versions and verify hashes
+```
+
+Commit `.agents/.lock.json`, the vendored Markdown files, and `.agents/config.toml` together. The version 1 lock records the source, revision, pack SHA-256, destination paths and their hashes, and server names and template hashes. GitHub revisions are commit SHAs. HTTPS revisions use the content SHA-256. The separate `.agents/.manifest.json` tracks generated outputs.
+
+A teammate with the committed files can run `dot-agents sync` offline. To restore missing files, `update --frozen` downloads the pinned GitHub commit or checks that a direct URL still serves the same bytes. It refuses to change the lock or overwrite local edits. Use an immutable URL for reliable restores.
+
+A regular `update` checks all sources before writing. It removes obsolete, unchanged files owned by a pack and syncs the configured outputs. Keep local customizations in separate files. Review `git status` and `git diff` after installing or updating, including new files.
+
+## Review drift
+
+```sh
+dot-agents diff
+```
+
+This read-only check prints a unified diff from files on disk to the expected output of `sync`. It includes all active rule files, Claude skill commands, project MCP files, and changes to managed entries in `~/.codex/config.toml`. It exits **0** when clean and **1** on drift. `sync --dry-run` previews the same changes without failing on drift. Use `doctor` to check executables and environment references as well.
+
+Set `NO_COLOR=1` for plain patches in CI. Diffs contain file contents. Keep secrets out of configs and restrict access to logs.
+
 ## Shell completion
 
 Install the CLI globally, then use the line for your shell. For Bash, Zsh, and PowerShell, add the line to your shell profile to load completions in future sessions.
@@ -124,6 +185,9 @@ MCP server targets are limited to `claude`, `codex`, and `cursor`.
 | `dot-agents completion <shell>` | Print completions for Bash, Zsh, Fish, or PowerShell |
 | `dot-agents init --preset <name>` | Initialize a minimal, team, or full project without prompts |
 | `dot-agents init [--yes]` | Scan for existing agent configs and create `.agents/` interactively (or import everything with `--yes`) |
+| `dot-agents install <source>` | Install a GitHub or HTTPS pack, lock it, and sync |
+| `dot-agents update [--frozen]` | Refresh all packs or verify locked revisions, then sync |
+| `dot-agents diff` | Show a read-only unified diff and exit 1 on drift |
 | `dot-agents sync [--dry-run] [--watch]` | Compile `.agents/` into all configured targets |
 | `dot-agents status` | Show sync health for each configured target, active rule and skill counts, and configured and enabled MCP server counts |
 | `dot-agents doctor` | Audit generated files, MCP executables on `PATH`, referenced environment variables, and drift. Exits 1 when issues are found |
@@ -182,10 +246,17 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - uses: hidsp/dot-agents@v1.0.0
+      - uses: hidsp/dot-agents@v1.1.0
 ```
 
-The Action runs `npx --yes dot-agents-cli@1.0.0 doctor` in the repository root. Set `with.working-directory` for a subproject or `with.command` to `sync --dry-run` to preview changes. Only `doctor` fails on drift. It also checks configured MCP executables, environment variables, and managed Codex home settings on the runner.
+The Action runs `npx --yes dot-agents-cli@1.1.0 doctor` by default. To fail on drift and print the patch without checking MCP executables or environment variables, set the command to `diff`. For a monorepo, point `working-directory` at the subproject.
+
+```yaml
+- uses: hidsp/dot-agents@v1.1.0
+  with:
+    command: diff
+    working-directory: packages/app
+```
 
 ## Configuration
 
@@ -238,6 +309,7 @@ MCP servers support `stdio` (default: `command`, `args`, `env`, `cwd`) and `http
     10-style.md
   skills/
     deploy.md         Reusable skill, synced to Claude Code commands
+  .lock.json          Remote pack revisions and SHA-256 hashes
   .manifest.json      Hashes of generated files (used for drift detection)
   .backup/            Timestamped backups of overwritten user files
 ```
@@ -334,6 +406,17 @@ const server: McpServerConfig | undefined = config.mcp.servers.docs;
 console.log(server?.transport);
 const { repairs, issues } = await runDoctor({ ...context, fix: true });
 console.log(repairs, issues);
+```
+
+The same pack operations are available in the SDK. Each returns a `PackResult` containing the processed lock entries and the sync result. An update with no installed packs returns `sync: null`.
+
+```ts
+import { resolveContext, runInstall, runUpdate } from "dot-agents-cli";
+
+const context = resolveContext();
+const { packs } = await runInstall(context, "github:hidsp/dot-agents/examples/review-pack");
+console.log(packs[0]?.revision);
+await runUpdate(context, { frozen: true });
 ```
 
 ## Requirements

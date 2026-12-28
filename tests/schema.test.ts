@@ -135,3 +135,15 @@ describe("config schema", () => {
     expect(collectServerEnvReferences(server.remote!)).toEqual(["HEADER_VAR", "URL_VAR"]);
   });
 });
+
+it("isolates nested defaults across SDK calls", () => {
+  const first = parseConfig("");
+  first.rules.files.push("local.md");
+  first.project.targets.pop();
+  first.mcp.servers.shared = parseConfig('[mcp.servers.shared]\ncommand = "node"').mcp.servers.shared!;
+  expect(parseConfig("")).toMatchObject({
+    project: { targets: ["claude", "codex", "cursor"] },
+    rules: { files: [] },
+    mcp: { servers: {} },
+  });
+});
