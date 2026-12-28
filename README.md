@@ -1,11 +1,5 @@
 # dot-agents
 
-**One source of truth for AI coding agent rules, skills, and MCP servers.**
-
-Write your instructions once in `.agents/`. `dot-agents` compiles, validates, and syncs them to Claude Code, OpenAI Codex CLI, Cursor, Windsurf, Cline, and GitHub Copilot in a single command.
-
-**New in v1.1.0** · [Install shared packs](#remote-packs), lock their revisions, and [review drift](#review-drift) with `dot-agents diff`. The stable CLI and TypeScript SDK follow semantic versioning. Existing version 1 TOML projects need no migration.
-
 [![npm version](https://img.shields.io/npm/v/dot-agents-cli.svg)](https://www.npmjs.com/package/dot-agents-cli)
 [![CI](https://github.com/hidsp/dot-agents/actions/workflows/ci.yml/badge.svg)](https://github.com/hidsp/dot-agents/actions/workflows/ci.yml)
 [![license](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
@@ -13,7 +7,16 @@ Write your instructions once in `.agents/`. `dot-agents` compiles, validates, an
 
 ![dot-agents terminal demo](./assets/demo.svg)
 
-Listed in [HOL's Awesome AI Plugins catalog](https://github.com/hashgraph-online/awesome-ai-plugins/blob/main/README.md#tools--integrations) under **Tools & Integrations**.
+**One source of truth for AI coding agent rules, skills, and MCP servers.**
+
+Write your instructions once in `.agents/`. `dot-agents` compiles, validates, and syncs them to Claude Code, OpenAI Codex CLI, Cursor, Windsurf, Cline, and GitHub Copilot in a single command.
+
+**New in v1.1.0** · [Install shared packs](#remote-packs), lock their revisions, and [review drift](#review-drift) with `dot-agents diff`. The stable CLI and TypeScript SDK follow semantic versioning. Existing version 1 TOML projects need no migration.
+
+## Ecosystem & Companion Tools
+
+- **[dot-agents-mcp](https://github.com/hidsp/dot-agents-mcp)** is the official MCP server built on the dot-agents TypeScript SDK.
+- Listed in the **[HOL Registry](https://github.com/hashgraph-online/awesome-ai-plugins/blob/main/README.md#tools--integrations)** under Tools & Integrations.
 
 ## The problem
 
