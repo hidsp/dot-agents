@@ -1,12 +1,11 @@
+import { checkPath, commitChanges, type Change } from "./transaction.js";
 import { watch, type FSWatcher } from "node:fs";
 import { readdir } from "node:fs/promises";
 import { homedir } from "node:os";
 import { basename, isAbsolute, join, resolve } from "node:path";
 import {
-  atomicWriteFile,
   BackupManager,
   isErrnoException,
-  isGeneratedContent,
   isPathInside,
   pathExists,
   readFileIfExists,
@@ -17,12 +16,11 @@ import {
   compileClaude,
   compileCodex,
   compileCursor,
-  AIDER_CONFIG,
+  AIDER_CONFIG, SKILL_DIRS,
   compileProjectTarget,
   mergeCodexConfig,
   type CodexServerConfig,
   type CompiledFile,
-  type CompiledFileKind,
   type CompileInput,
   type LoadedRule,
   type LoadedSkill,
@@ -31,7 +29,7 @@ import {
   AGENTS_DIR,
   BACKUP_DIR,
   ConfigError,
-  formatZodError,
+  formatZodError, getConfigPath, serializeConfig,
   loadConfig,
   MANIFEST_FILE,
   RULES_DIR,
@@ -69,7 +67,7 @@ export function resolveContext(options: ContextOptions = {}): ProjectContext {
 
 type ManifestFileEntry = z.infer<typeof ManifestFileSchema>;
 
-export type FileAction = "create" | "update" | "unchanged";
+export type FileAction = "remove" | "create" | "update" | "unchanged";
 
 export interface PlannedFile {
   file: CompiledFile;
@@ -116,7 +114,7 @@ export async function loadManifest(root: string): Promise<Manifest> {
 
   let raw: unknown;
   try {
-    raw = JSON.parse(text);
+    raw = JSON.parse(text.replace(/^\uFEFF/, ""));
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
     throw new ConfigError(
@@ -203,7 +201,7 @@ export async function loadSkills(root: string, config: AgentsConfig): Promise<Lo
     .sort((left, right) => left.name.localeCompare(right.name));
 
   for (const entry of files) {
-    const name = basename(entry.name, ".md");
+    const name = basename(entry.name).slice(0, -3);
     if (!SKILL_NAME_PATTERN.test(name)) {
       throw new ConfigError(
         `Skill file ".agents/skills/${entry.name}" must use letters, digits, dots, dashes, or underscores in its name.`,
@@ -233,10 +231,6 @@ function manifestKey(file: Pick<CompiledFile, "scope" | "relativePath">): string
   return file.scope === "home" ? `home:${normalized}` : normalized;
 }
 
-function isMarkdownKind(kind: CompiledFileKind): boolean {
-  return kind === "markdown" || kind === "mdc";
-}
-
 function classifyFile(
   file: CompiledFile,
   current: string | null,
@@ -260,14 +254,7 @@ function classifyFile(
     return {
       action: "update",
       reason: "generated file was modified outside dot-agents",
-      requiresBackup: false,
-    };
-  }
-  if (isMarkdownKind(file.kind) && isGeneratedContent(current)) {
-    return {
-      action: "update",
-      reason: "generated file was modified outside dot-agents",
-      requiresBackup: false,
+      requiresBackup: entry.hash !== sha256(current),
     };
   }
   return {
@@ -314,10 +301,43 @@ export async function planFromConfig(context: ProjectContext, base: AgentsConfig
   }
 
   const files: PlannedFile[] = [];
+  // Only retire known skill paths which still match their managed bytes.
+  if (!context.profile) {
+    for (const [key, entry] of Object.entries(manifest.files)) {
+      const target = entry.target;
+      if (entry.scope !== "project" || !config.project.targets.includes(target)) continue;
+      if (target !== "cursor" && target !== "roo" && target !== "claude" && target !== "antigravity") continue;
+      const prefix = target === "cursor" ? ".cursor/rules/skill-" : SKILL_DIRS[target] + "/";
+      const pattern = target === "cursor" ? /^[\w.-]+\.mdc$/ : /^[\w.-]+\.md$/;
+      if (!key.startsWith(prefix) || !pattern.test(key.slice(prefix.length)) || compiled.some(f => manifestKey(f) === key)) continue;
+      const path = join(context.root, key);
+      await checkPath(context.root, path);
+      const previousContent = await readFileIfExists(path);
+      if (previousContent === null) { delete manifest.files[key]; continue; }
+      if (sha256(previousContent) !== entry.hash) continue;
+      files.push({ path, previousContent, manifestKey: key, action: "remove", reason: "retired skill", requiresBackup: false,
+        file: { target, scope: "project", relativePath: key, displayPath: key,
+          kind: target === "cursor" ? "mdc" : "markdown", content: "" } });
+    }
+  }
   for (const file of compiled) {
     const path = absolutePathFor(context, file);
     const key = manifestKey(file);
     const previousContent = await readFileIfExists(path);
+    if (file.kind === "json" && previousContent !== null) {
+      let raw: unknown;
+      try { raw = JSON.parse(previousContent.replace(/^\uFEFF/, "")); }
+      catch { throw new ConfigError("Fix invalid JSON before syncing " + key); }
+      if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new ConfigError("Expected object in " + key);
+      const { mcpServers, ...extra } = raw as Record<string, unknown>;
+      if (mcpServers !== undefined && (!mcpServers || typeof mcpServers !== "object" || Array.isArray(mcpServers))) {
+        throw new ConfigError("Invalid mcpServers in " + key);
+      }
+      if (Object.keys(extra).length) {
+        const generated: unknown = JSON.parse(file.content);
+        file.content = JSON.stringify({ ...extra, ...generated as object }, null, 2) + "\n";
+      }
+    }
     const classification = classifyFile(file, previousContent, manifest.files[key]);
     if (file.relativePath === AIDER_CONFIG && classification.action === "update") classification.requiresBackup = true;
     files.push({
@@ -333,8 +353,9 @@ export async function planFromConfig(context: ProjectContext, base: AgentsConfig
   if (codexServers !== null) {
     const codexPath = join(context.homeDir, ".codex", "config.toml");
     const existing = await readFileIfExists(codexPath);
-    const merge = mergeCodexConfig(existing, codexServers, manifest.codex?.managedServers ?? []);
-    codexManagedServers = Object.keys(codexServers).sort((left, right) => left.localeCompare(right));
+    const unowned: string[] = [];
+    const merge = mergeCodexConfig(existing, codexServers, manifest.codex?.managedServers ?? [], unowned);
+    codexManagedServers = Object.keys(codexServers).filter(name => !unowned.includes(name)).sort((left, right) => left.localeCompare(right));
 
     if (merge.content !== null) {
       const codexFile: CompiledFile = {
@@ -360,7 +381,7 @@ export async function planFromConfig(context: ProjectContext, base: AgentsConfig
   return { context, config, manifest, files, codexManagedServers, ruleCount: rules.length, skillCount: skills.length };
 }
 
-export async function applySyncPlan(plan: SyncPlan, dryRun = false): Promise<SyncResult> {
+export async function applySyncPlan(plan: SyncPlan, dryRun = false, originalConfig?: string): Promise<SyncResult> {
   const plannedChanges = plan.files.filter((file) => file.action !== "unchanged");
   if (dryRun) {
     return {
@@ -375,7 +396,13 @@ export async function applySyncPlan(plan: SyncPlan, dryRun = false): Promise<Syn
   const backupPaths = new Map<string, string>();
   const backups: string[] = [];
 
-  if (plan.config.sync.backup) {
+  const root = plan.context.root;
+  await checkPath(root, getManifestPath(root));
+  await checkPath(root, join(root, AGENTS_DIR, BACKUP_DIR));
+  for (const file of plannedChanges) {
+    await checkPath(file.file.scope === "home" ? plan.context.homeDir : root, file.path);
+  }
+  {
     const backupManager = new BackupManager(plan.context.root, plan.context.homeDir);
     for (const file of plannedChanges) {
       if (!file.requiresBackup || file.previousContent === null) {
@@ -387,12 +414,16 @@ export async function applySyncPlan(plan: SyncPlan, dryRun = false): Promise<Syn
     }
   }
 
-  for (const file of plannedChanges) {
-    await atomicWriteFile(file.path, file.file.content);
+  const changes: Change[] = plannedChanges.map(file => ({
+    path: file.path, before: file.previousContent, after: file.action === "remove" ? null : file.file.content,
+  }));
+  if (originalConfig !== undefined) {
+    changes.push({ path: getConfigPath(root), before: originalConfig, after: serializeConfig(plan.config) });
   }
 
   const manifestFiles: Record<string, ManifestFileEntry> = { ...plan.manifest.files };
   for (const file of plan.files) {
+    if (file.action === "remove") { delete manifestFiles[file.manifestKey]; continue; }
     manifestFiles[file.manifestKey] = {
       hash: sha256(file.file.content),
       target: file.file.target,
@@ -403,13 +434,18 @@ export async function applySyncPlan(plan: SyncPlan, dryRun = false): Promise<Syn
   const nextManifest: Manifest = {
     version: 1,
     files: manifestFiles,
+    aiderReadAdded: plan.manifest.aiderReadAdded,
   };
   if (plan.codexManagedServers !== null) {
     nextManifest.codex = { managedServers: [...plan.codexManagedServers] };
   } else if (plan.manifest.codex !== undefined) {
     nextManifest.codex = plan.manifest.codex;
   }
-  await atomicWriteFile(getManifestPath(plan.context.root), `${JSON.stringify(nextManifest, null, 2)}\n`);
+  const aider = plan.files.find(f => f.manifestKey === AIDER_CONFIG);
+  if (aider && aider.action !== "unchanged") nextManifest.aiderReadAdded = plan.config.project.targets.includes("aider");
+  const path = getManifestPath(root);
+  changes.push({ path, before: await readFileIfExists(path), after: JSON.stringify(nextManifest, null, 2) + "\n" });
+  await commitChanges(changes);
 
   return {
     plan,

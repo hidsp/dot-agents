@@ -1,5 +1,5 @@
 import { prepareMcpServer, type AddMcpOptions } from "./add-mcp.js";
-import { ConfigError, loadConfig, saveConfig } from "./config.js";
+import { ConfigError, loadConfig } from "./config.js";
 import { resolveProfile } from "./profiles.js";
 import { collectServerEnvReferences, type AgentsConfig } from "./schema.js";
 import { applySyncPlan, planFromConfig, type ProjectContext } from "./sync.js";
@@ -20,7 +20,7 @@ export async function editMcpServer(
   context: ProjectContext, name: string, addition?: Omit<AddMcpOptions, "root" | "name">,
 ) {
   if (context.profile) throw new ConfigError("Edit servers in the base configuration.");
-  const { config } = await loadConfig(context.root);
+  const { config, text } = await loadConfig(context.root);
   let next = config;
   let action: "added" | "updated" | "removed";
   if (addition) {
@@ -44,7 +44,6 @@ export async function editMcpServer(
     }
   }
   const plan = await planFromConfig(context, next);
-  await saveConfig(context.root, next);
-  const sync = await applySyncPlan(plan);
+  const sync = await applySyncPlan(plan, false, text);
   return { action, name, sync };
 }

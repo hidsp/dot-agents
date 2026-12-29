@@ -1,6 +1,6 @@
 {
   "name": "dot-agents-cli",
-  "version": "1.4.1",
+  "version": "1.4.2",
   "description": "One source of truth for AI coding agent rules, skills, and MCP servers.",
   "repository": {
     "type": "git",
@@ -62,7 +62,7 @@
   },
   "dependencies": {
     "@clack/prompts": "^1.9.0",
-    "commander": "^15.1.0",
+    "commander": "^14.0.3",
     "picocolors": "^1.1.1",
     "smol-toml": "^1.9.1",
     "yaml": "^2.9.1",

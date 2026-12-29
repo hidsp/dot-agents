@@ -32,6 +32,7 @@ export const ManifestSchema = z
   .object({
     version: z.literal(1),
     files: z.record(z.string(), ManifestFileSchema).default({}),
+    aiderReadAdded: z.boolean().optional(),
     codex: z
       .object({
         managedServers: z.array(z.string()).default([]),

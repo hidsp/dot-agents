@@ -273,6 +273,7 @@ interface ParsedSkill {
 }
 
 function parseSkillDocument(content: string): ParsedSkill {
+  content = content.replace(/^\uFEFF/, "");
   const match = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(content);
   if (match === null) {
     return { attributes: {}, body: content.trim() };
@@ -380,7 +381,8 @@ function extraMcp(input: CompileInput, target: keyof typeof EXTRA_MCP): Compiled
       name, ...cursorServer(name, server),
       type: server.transport === "http" ? "streamable-http" : server.transport,
     }));
-    const content = stringifyYaml({ name: "dot-agents", version: "1.4.1", schema: "v1", mcpServers });
+    // The Continue document version is stable across CLI patch releases.
+    const content = stringifyYaml({ name: "dot-agents", version: "1.4.0", schema: "v1", mcpServers });
     return projectFile(target, EXTRA_MCP[target], "yaml", content);
   }
   const mcpServers = Object.fromEntries(entries.map(([name, server]) => {
@@ -462,6 +464,7 @@ export function mergeCodexConfig(
   existingText: string | null,
   servers: Readonly<Record<string, CodexServerConfig>>,
   managedNames: readonly string[],
+  unowned: string[] = [],
 ): CodexMergeResult {
   let document: Record<string, unknown> = {};
   if (existingText !== null) {
@@ -494,6 +497,10 @@ export function mergeCodexConfig(
     }
   }
   for (const [name, entry] of Object.entries(servers)) {
+    if (Object.hasOwn(before, name) && !managedNames.includes(name)) {
+      if (!deepEqual(before[name], entry)) throw new CompileError("Unmanaged Codex server conflict: " + name);
+      unowned.push(name);
+    }
     after[name] = entry;
   }
 

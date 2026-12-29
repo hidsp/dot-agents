@@ -41,7 +41,7 @@ export function checkOwners(packs: LockedPack[]): void {
 export function parseLock(text: string | null): PackLock {
   if (text === null) return { version: 1, packs: [] };
   try {
-    const lock = lockSchema.parse(JSON.parse(text));
+    const lock = lockSchema.parse(JSON.parse(text.replace(/^\uFEFF/, "")));
     for (const pack of lock.packs) {
       const { source, repository } = parseSource(pack.source);
       if (source !== pack.source || (!pack.files.length && !pack.servers.length) ||
@@ -72,7 +72,7 @@ const jsonTemplate = z.strictObject({
 function parseTemplates(path: string, text: string): Record<string, McpServer> {
   try {
     if (/\.toml$/i.test(path)) return parseConfig(text).mcp.servers;
-    const { mcpServers } = jsonTemplate.parse(JSON.parse(text));
+    const { mcpServers } = jsonTemplate.parse(JSON.parse(text.replace(/^\uFEFF/, "")));
     return Object.fromEntries(Object.entries(mcpServers).map(([name, entry]) => {
       const { type, ...fields } = entry;
       const transport = fields.transport ?? type ?? (fields.url ? "http" : "stdio");

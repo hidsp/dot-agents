@@ -125,7 +125,7 @@ export async function runDoctor(options: DoctorOptions): Promise<DoctorReport> {
         path: file.file.displayPath,
         message: `Missing ${file.file.displayPath}. Run "${syncCommand}" to generate it.`,
       });
-    } else if (file.action === "update") {
+    } else if (file.action !== "unchanged") {
       issues.push({
         category: "drift",
         target: file.file.target,

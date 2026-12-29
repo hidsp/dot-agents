@@ -409,7 +409,7 @@ export async function scanWorkspace(options: ScanOptions): Promise<ScanResult> {
     const displayPath = displayFor(absPath, scope, root, homeDir);
     let raw: unknown;
     try {
-      raw = JSON.parse(text);
+      raw = JSON.parse(text.replace(/^\uFEFF/, ""));
     } catch (error) {
       const detail = error instanceof Error ? error.message : String(error);
       result.warnings.push(`Skipped ${displayPath}: invalid JSON (${detail}).`);

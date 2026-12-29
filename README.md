@@ -11,7 +11,7 @@
 
 [![Animated terminal showing MCP preset installation, sync and live tool discovery](assets/demo.svg)](#quickstart)
 
-**Version 1.4.0** adds [live MCP checks and 12 offline presets](#manage-mcp-servers) and [skill translation for four agents](#translate-a-skill). Existing manifests keep their target selection. [Profiles](#configuration-profiles) let you switch environments without editing shared settings.
+**Version 1.4.2** protects edited files and supports [live MCP checks and 12 offline presets](#manage-mcp-servers) and [skill translation for four agents](#translate-a-skill). Existing manifests keep their target selection. [Profiles](#configuration-profiles) let you switch environments without editing shared settings.
 
 [Fullstack starter](https://github.com/hidsp/dot-agents-starter-fullstack) / [Security pack](https://github.com/hidsp/dot-agents-pack-security) / [HOL catalog listing](https://github.com/hashgraph-online/awesome-ai-plugins/blob/main/README.md#tools--integrations)
 
@@ -35,10 +35,10 @@ Every AI coding agent wants its own file in its own format. Use two agents and y
 
 ## Quickstart
 
-Install the [v1.4.0 release](https://github.com/hidsp/dot-agents/releases/tag/v1.4.0) with Node.js 20 or newer. The release archive works even when the npm version badge still shows a previous version.
+Install the [v1.4.2 release](https://github.com/hidsp/dot-agents/releases/tag/v1.4.2) with Node.js 20 or newer. The release archive works even when the npm version badge still shows a previous version.
 
 ```sh
-npm install --global https://github.com/hidsp/dot-agents/releases/download/v1.4.0/dot-agents-cli-1.4.0.tgz
+npm install --global https://github.com/hidsp/dot-agents/releases/download/v1.4.2/dot-agents-cli-1.4.2.tgz
 dot-agents init
 dot-agents status
 dot-agents doctor
@@ -95,7 +95,7 @@ With `--json`, `mcp test` returns `healthy`, `tested` and `servers`. Each result
 | `brave-search` | `@brave/brave-search-mcp-server` | `BRAVE_API_KEY` |
 | `sequential-thinking` | `@modelcontextprotocol/server-sequential-thinking` | None |
 | `context7` | `@upstash/context7-mcp` | None |
-| `dot-agents` | CLI 1.4.0 and MCP 0.2.0 GitHub release archives | None |
+| `dot-agents` | CLI 1.4.2 and MCP 0.2.2 GitHub release archives | None |
 
 Use `dot-agents mcp list --presets --json` for exact package versions, arguments and mappings. The CLI runs on Node.js 20+. The pinned filesystem, memory and sequential-thinking servers require Node.js 24+, fetch requires 22+, and Context7 requires 20.18.1+. Archived packages no longer receive upstream fixes. Review them and use least-privilege credentials, or register a maintained alternative with `--command`.
 
@@ -326,7 +326,9 @@ Limit individual servers to `claude`, `codex`, `cursor`, `antigravity`, `roo` or
 ### Safety
 
 - **Dry run first.** `dot-agents sync --dry-run` prints a colored unified diff of every file that would change and writes nothing.
-- **Backups before overwrites.** When sync replaces an existing file it did not generate (for example a hand-written `AGENTS.md`), the original is copied to `.agents/.backup/<timestamp>/` first. Add `.agents/.backup/` to `.gitignore`.
+- **Backups before overwrites.** When sync or repair replaces an existing file without a matching manifest hash (for example a hand-written `AGENTS.md`), the original is copied to `.agents/.backup/<timestamp>/` first. Add `.agents/.backup/` to `.gitignore`.
+- **Recovery policy.** Manual changes always receive a backup, even with legacy `backup = false`. Read-only and malformed JSON targets block writes. Sync stages updates, rolls back failures when possible and retires unchanged obsolete skills. Review edited orphan files manually.
+- **Automation.** Use `dot-agents init --preset full --yes --json` for a summary. Update existing CI workflows to `hidsp/dot-agents@v1.4.2`. Continue YAML keeps document version 1.4.0 across CLI patches.
 - **Safe Codex merge.** `~/.codex/config.toml` is shared with your personal setup. Sync updates only the servers it owns, removes servers it previously owned but no longer declares, and preserves unrelated settings.
 - **Secrets stay as references.** Write `GITHUB_TOKEN = "${GITHUB_TOKEN}"` in your config; the placeholder is passed through to agent configs. `dot-agents doctor` checks that the variable is set without ever printing its value.
 - **Watch mode.** `dot-agents sync --watch` re-syncs whenever `.agents/` changes.
@@ -404,13 +406,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - uses: hidsp/dot-agents@v1.4.0
+      - uses: hidsp/dot-agents@v1.4.2
 ```
 
-The Action runs `npx --yes dot-agents-cli@1.4.0 doctor` by default. When that npm version is unavailable it builds the tagged checkout with its lockfile and runs the same command. To fail on drift and print the patch without checking MCP executables or environment variables, set the command to `diff`. The optional `profile` input selects a profile for `sync`, `status`, `diff`, or `doctor`. Omit it for the base configuration. Commit the outputs for the profile CI checks. For a monorepo, point `working-directory` at the subproject.
+The Action runs `npx --yes dot-agents-cli@1.4.2 doctor` by default. When that npm version is unavailable it builds the tagged checkout with its lockfile and runs the same command. To fail on drift and print the patch without checking MCP executables or environment variables, set the command to `diff`. The optional `profile` input selects a profile for `sync`, `status`, `diff`, or `doctor`. Omit it for the base configuration. Commit the outputs for the profile CI checks. For a monorepo, point `working-directory` at the subproject.
 
 ```yaml
-- uses: hidsp/dot-agents@v1.4.0
+- uses: hidsp/dot-agents@v1.4.2
   with:
     command: diff
     profile: ci
@@ -587,7 +589,7 @@ await runUpdate(context, { frozen: true });
 | [dot-agents-starter-fullstack](https://github.com/hidsp/dot-agents-starter-fullstack) | Next.js and TypeScript starter with project rules and CI checks |
 | [dot-agents-pack-security](https://github.com/hidsp/dot-agents-pack-security) | Installable security rules, audit skill and disabled scanner template |
 
-**CLI 1.4.0** supports 12 agents. The companion server is **dot-agents-mcp 0.2.0**.
+**CLI 1.4.2** supports 12 agents. The companion server is **dot-agents-mcp 0.2.2**.
 
 | Agent | Target | Rule file |
 | --- | --- | --- |

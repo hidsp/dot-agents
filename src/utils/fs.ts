@@ -88,7 +88,7 @@ export class BackupManager {
     const directory = await this.ensureSessionDirectory();
     const destination = join(directory, this.relativeBackupPath(targetPath));
     await mkdir(dirname(destination), { recursive: true });
-    await writeFile(destination, content, "utf8");
+    await writeFile(destination, content, { flag: "wx", mode: 0o600 });
     return destination;
   }
 

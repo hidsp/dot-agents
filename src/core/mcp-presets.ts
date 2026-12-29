@@ -27,8 +27,8 @@ const presets: Record<string, Preset> = {
   context7: { args: ["@upstash/context7-mcp@4.9.20"], env: [] },
   "dot-agents": {
     args: [
-      "--package=https://github.com/hidsp/dot-agents/releases/download/v1.4.0/dot-agents-cli-1.4.0.tgz",
-      "--package=https://github.com/hidsp/dot-agents-mcp/releases/download/v0.2.0/dot-agents-mcp-0.2.0.tgz",
+      "--package=https://github.com/hidsp/dot-agents/releases/download/v1.4.2/dot-agents-cli-1.4.2.tgz",
+      "--package=https://github.com/hidsp/dot-agents-mcp/releases/download/v0.2.2/dot-agents-mcp-0.2.2.tgz",
       "dot-agents-mcp",
     ],
     env: [],

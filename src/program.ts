@@ -180,7 +180,7 @@ interface DirectoryOptions {
   home?: string;
 }
 
-interface InitActionOptions extends DirectoryOptions {
+interface InitActionOptions extends ProfileOptions {
   yes?: boolean;
   preset?: Preset;
   target?: TargetName[];
@@ -288,6 +288,7 @@ export function buildProgram(jsonErrors = false): Command {
         }))
       .addOption(new Option("--preset <name>", "Initialize without prompts").choices(PRESETS))
       .description("Scan existing agent configs and create a unified .agents/ directory")
+      .option("--json", "Write initialization summary as JSON")
       .option("--yes", "Import every discovered config without prompting"),
   )
     .addHelpText(
@@ -296,17 +297,23 @@ export function buildProgram(jsonErrors = false): Command {
     )
     .action(async (options: InitActionOptions) => {
       const context = resolveContext({ dir: options.dir, home: options.home });
-      const interactive = tty && process.stdin.isTTY && !options.yes && !options.preset;
+      const interactive = !options.json && tty && process.stdin.isTTY && !options.yes && !options.preset;
       if (interactive) console.log(card("Init", "Choose a preset and agents"));
       const result = await runInit({
         root: context.root,
         homeDir: context.homeDir,
-        yes: options.yes === true,
+        yes: options.yes === true || options.json === true,
         preset: options.preset,
         targets: options.target,
         prompter: interactive ? clackPrompter : undefined,
         onScan: interactive ? printScanSummary : undefined,
       });
+      if (options.json) {
+        console.log(JSON.stringify({ targets: result.config.project.targets, rules: result.rulesWritten.length,
+          skills: result.skillsWritten.length, servers: Object.keys(result.config.mcp.servers).length,
+          warnings: result.scan.warnings.length, changed: result.sync?.changed, backups: result.sync?.backups.length }));
+        return;
+      }
       if (!interactive) for (const warning of result.scan.warnings) console.error(warning);
       printInitResult(result);
     });
@@ -444,7 +451,7 @@ function handleError(error: unknown): void {
 export async function main(): Promise<void> {
   const mcpJson = process.argv.includes("--json") && ["mcp", "add"].includes(process.argv[2] ?? "") &&
     !process.argv.some(arg => arg === "--help" || arg === "-h");
-  const program = buildProgram(mcpJson);
+  const program = buildProgram(mcpJson || (process.argv[2] === "init" && process.argv.includes("--json") && !process.argv.includes("--help")));
   try {
     await program.parseAsync(normalizeAddMcpArgv(process.argv));
   } catch (error) {
@@ -453,7 +460,7 @@ export async function main(): Promise<void> {
         ? error.message : "MCP operation failed. Check the configuration, profile and permissions.";
       console.log(JSON.stringify({ error: message }));
       process.exitCode = 1;
-    } else if (process.argv.includes("--json") && ["status", "doctor", "diff"].includes(process.argv[2] ?? "")) {
+    } else if (process.argv.includes("--json") && ["init", "status", "doctor", "diff"].includes(process.argv[2] ?? "")) {
       console.log(JSON.stringify({ error: "Cannot inspect this workspace. Check the configuration and profile name." }));
       process.exitCode = 1;
     } else handleError(error);

@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1080" height="652" viewBox="0 0 1080 652" role="img" aria-labelledby="title description">
-  <title id="title">dot-agents v1.4.0 | Install and test the companion MCP server</title>
+  <title id="title">dot-agents v1.4.2 | Install and test the companion MCP server</title>
   <desc id="description">Add the dot-agents preset, sync six MCP configurations, then run dot-agents mcp test. The server responds with protocol 2025-11-25 and four tools.</desc>
   <defs>
     <linearGradient id="frame" x2="1" y2="1"><stop stop-color="#203d52"/><stop offset="1" stop-color="#252548"/></linearGradient>
@@ -32,7 +32,7 @@
   <rect x="14" y="14" width="1052" height="624" rx="14" fill="url(#shell)" stroke="#38506a"/>
   <circle cx="45" cy="43" r="6" fill="#ff9388"/><circle cx="66" cy="43" r="6" fill="#ffd28a"/><circle cx="87" cy="43" r="6" fill="#77dca2"/>
   <text x="540" y="49" class="meta" text-anchor="middle">dot-agents &#183; terminal</text>
-  <text x="1031" y="49" class="meta" text-anchor="end">v1.4.0</text>
+  <text x="1031" y="49" class="meta" text-anchor="end">v1.4.2</text>
   <path d="M15 70H1065" stroke="#283d57"/>
   <g class="s0">
     <text x="44" y="112" class="prompt"><tspan class="teal">$</tspan> dot-agents mcp add <tspan class="gold">dot-agents</tspan></text>
@@ -40,7 +40,7 @@
   <g class="s1">
     <rect x="45" y="143" width="984" height="56" rx="10" stroke="#5ce4cf" stroke-width="1.5" fill="#112735"/>
     <rect x="66" y="130" width="208" height="24" fill="#101e2f"/>
-    <text x="75" y="149" class="strong teal">dot-agents v1.4.0</text>
+    <text x="75" y="149" class="strong teal">dot-agents v1.4.2</text>
     <text x="74" y="180" class="strong">MCP server added<tspan class="muted">  &#183;  </tspan><tspan class="gold">dot-agents</tspan></text>
     <text x="999" y="179" class="meta" text-anchor="end">STDIO</text>
   </g>
@@ -82,7 +82,7 @@
   <g class="s10">
     <rect x="45" y="506" width="351" height="88" rx="10" stroke="#5ce4cf" stroke-width="1.5" fill="#112735"/>
     <rect x="66" y="493" width="208" height="24" fill="#0d1928"/>
-    <text x="75" y="512" class="teal strong">dot-agents v1.4.0</text>
+    <text x="75" y="512" class="teal strong">dot-agents v1.4.2</text>
     <text x="71" y="558" class="strong">MCP test<tspan class="muted"> &#183; </tspan><tspan class="ok">1 of 1 passed</tspan></text>
   </g>
   <g class="s11">

@@ -1,6 +1,6 @@
 # Release and ecosystem compatibility
 
-The latest published CLI archive is [1.4.0](https://github.com/hidsp/dot-agents/releases/tag/v1.4.0) and the companion is [MCP 0.2.0](https://github.com/hidsp/dot-agents-mcp/releases/tag/v0.2.0). The main branch may contain unreleased patches; use a release tag in production.
+The latest published CLI archive is [1.4.2](https://github.com/hidsp/dot-agents/releases/tag/v1.4.2) and the companion is [MCP 0.2.2](https://github.com/hidsp/dot-agents-mcp/releases/tag/v0.2.2). The main branch may contain unreleased patches; use a release tag in production.
 
 ## Publish checklist
 

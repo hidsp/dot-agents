@@ -104,6 +104,7 @@ export {
   loadRules,
   loadSkills,
   planSync,
+  planFromConfig,
   applySyncPlan,
   runSync,
   watchWorkspace,

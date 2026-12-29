@@ -142,6 +142,7 @@ async function commitChanges(context: ProjectContext, changes: Change[], removed
         if (sha256(before) !== entry.hash) throw new ConfigError("Edited skill command: " + key);
         await apply({ path, before, after: null });
       }
+      plan.files = plan.files.filter(file => file.manifestKey !== key);
       delete plan.manifest.files[key];
     }
     return await applySyncPlan(plan);
