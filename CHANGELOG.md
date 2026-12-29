@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.4.1] - 2026-12-29
 
+- Wait for local MCP child-process termination before returning, including on Windows.
 - Wait for in-flight watcher writes on shutdown and prevent watcher recreation after closure.
 - Expand CI coverage to Linux, macOS and Windows with Node 20, 22 and 24.
 - Restrict CI credentials, clarify pending npm publication, and add release/compatibility documentation.

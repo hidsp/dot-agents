@@ -91,9 +91,11 @@ async function probe(root: string, name: string, server: McpServer, timeoutMs: n
   } finally {
     // Bound best-effort HTTP session termination by the original deadline.
     timer.unref();
-    const closing = transport?.close();
-    if (closing) void closing.finally(() => clearTimeout(timer));
-    else clearTimeout(timer);
+    try {
+      await transport?.close();
+    } finally {
+      clearTimeout(timer);
+    }
   }
 }
 

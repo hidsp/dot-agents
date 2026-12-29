@@ -75,6 +75,7 @@ export async function stdioTransport(
   const child = spawn(binary, args, {
     cwd, env, shell: false, windowsHide: true, detached: grouped, stdio: ["pipe", "pipe", "ignore"],
   });
+  const exited = new Promise<void>(resolve => child.once("close", () => resolve()));
   const output = child.stdout.setEncoding("utf8")[Symbol.asyncIterator]();
   child.on("error", () => child.stdout.destroy());
   child.stdin.on("error", () => child.stdout.destroy());
@@ -103,7 +104,7 @@ export async function stdioTransport(
         if (result !== undefined) return result;
       }
     },
-    close() {
+    async close() {
       child.stdin.destroy();
       child.stdout.destroy();
       // Package launchers may leave a grandchild holding the pipes open.
@@ -113,6 +114,8 @@ export async function stdioTransport(
       } catch {
         // The process group already exited.
       }
+      // Waiting for the close event also releases the process cwd on Windows.
+      await exited;
     },
   };
 }
