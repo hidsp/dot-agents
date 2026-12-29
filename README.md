@@ -1,37 +1,20 @@
 # dot-agents
 
 [![CLI on npm](https://img.shields.io/npm/v/dot-agents-cli?label=CLI)](https://www.npmjs.com/package/dot-agents-cli)
-[![MCP on npm](https://img.shields.io/npm/v/dot-agents-mcp?label=MCP)](https://www.npmjs.com/package/dot-agents-mcp)
 [![CI](https://img.shields.io/github/actions/workflow/status/hidsp/dot-agents/ci.yml?branch=main&label=CI)](https://github.com/hidsp/dot-agents/actions/workflows/ci.yml)
 [![License MIT](https://img.shields.io/badge/license-MIT-2864b0)](LICENSE)
-[![CLI in HOL Registry](https://img.shields.io/badge/HOL_Registry-CLI-1a7f64)](https://hol.org/registry/plugins)
-[![MCP on Glama](https://img.shields.io/badge/Glama-MCP-6750a4)](https://glama.ai/mcp/servers/@hidsp/dot-agents-mcp)
 
-**Manage rules, skills and MCP settings for 12 AI coding agents from one `.agents/` directory.**
+Write project rules in `.agents/rules/`. Run `dot-agents sync` to update `CLAUDE.md`, `AGENTS.md`, Cursor rules and the other files your team uses. The CLI and TypeScript SDK support [12 coding agents](#dot-agents-ecosystem).
 
-[![Animated terminal showing MCP preset installation, sync and live tool discovery](assets/demo.svg)](#quickstart)
+![One rule in .agents/ syncs to Claude Code, Codex, Cursor and nine other agents.](assets/demo.gif)
 
-**Version 1.4.2** protects edited files and supports [live MCP checks and 12 offline presets](#manage-mcp-servers) and [skill translation for four agents](#translate-a-skill). Existing manifests keep their target selection. [Profiles](#configuration-profiles) let you switch environments without editing shared settings.
-
-[Fullstack starter](https://github.com/hidsp/dot-agents-starter-fullstack) / [Security pack](https://github.com/hidsp/dot-agents-pack-security) / [HOL catalog listing](https://github.com/hashgraph-online/awesome-ai-plugins/blob/main/README.md#tools--integrations)
+Use `dot-agents diff` to review changes locally or catch drift in CI. You can also [share skills](#translate-a-skill), [test MCP servers](#manage-mcp-servers) and [switch profiles](#configuration-profiles).
 
 ## Documentation
 
 - [Quickstart](#quickstart) · [MCP configuration](#manage-mcp-servers) · [Skills](#translate-a-skill) · [Profiles](#configuration-profiles)
 - [Remote packs](#remote-packs) · [Safety](#safety) · [CLI reference](#cli-reference) · [GitHub Action](#ci--github-action) · [SDK](#programmatic-sdk)
 - [Release and ecosystem compatibility](docs/releases.md)
-
-## The problem
-
-Every AI coding agent wants its own file in its own format. Use two agents and you maintain two copies of the same rules. Use four and the copies drift, MCP servers get registered in one tool but not another, and nobody remembers which `CLAUDE.md` is current.
-
-| Without dot-agents | With dot-agents |
-| --- | --- |
-| Rules duplicated in `CLAUDE.md`, `AGENTS.md`, `.cursorrules`, and `.cursor/rules/*.mdc` | Rules live once in `.agents/rules/*.md` and compile to every target |
-| MCP servers configured by hand in `~/.claude.json`, `.cursor/mcp.json`, `~/.codex/config.toml` | MCP servers declared once in `.agents/config.toml` and synced to the six MCP-capable adapters |
-| Hand-edited generated files silently drift out of date | `dot-agents doctor` reports drift, missing binaries, and missing env vars |
-| Onboarding a teammate means "copy my dotfiles" | Commit `.agents/`, run `dot-agents sync`, done |
-| Overwriting a teammate's Codex config risks losing their settings | Unrelated settings are preserved, and user-managed files are backed up first |
 
 ## Quickstart
 
@@ -51,7 +34,9 @@ In a terminal, choose a preset and press Space to toggle agents. Press Enter to 
 dot-agents init --preset team --target claude --target roo --target zed
 ```
 
-Review imported rules, commands, MCP settings and generated files. Exclude `.agents/.backup/` from Git. Commit only shareable settings.
+Review imported rules, commands, MCP settings and generated files. Sync backs up manual edits before replacing a target. Exclude `.agents/.backup/` from Git. Commit only shareable settings.
+
+For a working example, try the [Next.js starter](https://github.com/hidsp/dot-agents-starter-fullstack) or [install the security pack](https://github.com/hidsp/dot-agents-pack-security#install).
 
 ## Manage MCP servers
 
@@ -581,6 +566,11 @@ await runUpdate(context, { frozen: true });
 ```
 
 ## dot-agents Ecosystem
+
+[![MCP on npm](https://img.shields.io/npm/v/dot-agents-mcp?label=MCP)](https://www.npmjs.com/package/dot-agents-mcp)
+[![CLI in HOL Registry](https://img.shields.io/badge/HOL_Registry-CLI-1a7f64)](https://hol.org/registry/plugins)
+[![MCP on Glama](https://img.shields.io/badge/Glama-MCP-6750a4)](https://glama.ai/mcp/servers/@hidsp/dot-agents-mcp)
+[HOL catalog listing](https://github.com/hashgraph-online/awesome-ai-plugins/blob/main/README.md#tools--integrations)
 
 | Project | Role |
 | --- | --- |

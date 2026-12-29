@@ -1,7 +1,7 @@
 {
   "name": "dot-agents-cli",
   "version": "1.4.2",
-  "description": "One source of truth for AI coding agent rules, skills, and MCP servers.",
+  "description": "Keep rules, skills and MCP settings in one .agents/ directory. Sync across 12 coding agents and catch drift in CI with the CLI or TypeScript SDK.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/hidsp/dot-agents.git"
