@@ -59,9 +59,14 @@ export async function repairProject(plan: SyncPlan): Promise<DoctorRepairs> {
     }
   }
 
+  // A narrower profile must never delete another environment's outputs.
+  const configured = new Set(plan.config.project.targets);
+  for (const profile of Object.values(plan.config.profiles ?? {})) {
+    for (const target of profile.targets ?? []) configured.add(target);
+  }
   const files = { ...plan.manifest.files };
   for (const [key, entry] of Object.entries(files)) {
-    if (entry.scope !== "project" || plan.config.project.targets.includes(entry.target)) continue;
+    if (plan.context.profile !== undefined || entry.scope !== "project" || configured.has(entry.target)) continue;
     if (!isOutput(entry.target, key)) continue;
     const outcome = await removeIfUnchanged(root, key, entry.hash);
     if (outcome !== "missing") repairs[outcome].push(key);

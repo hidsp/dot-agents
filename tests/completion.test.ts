@@ -12,7 +12,7 @@ it.each([
   expect(log).toHaveBeenCalledTimes(1);
   const script: unknown = log.mock.calls[0]?.[0];
   for (const word of [registration, "dot-agents-cli", "init", "sync", "status", "doctor", "add",
-    "install", "update", "--frozen", "diff", "--help", "--dry-run", "--fix", "--preset", "minimal team full"]) {
+    "install", "update", "--frozen", "diff", "profile", "list", "create", "--profile", "--help", "--dry-run", "--fix", "--preset", "minimal team full"]) {
     expect(script).toContain(word);
   }
   expect(script).not.toContain("\x1b");

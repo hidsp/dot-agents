@@ -31,12 +31,12 @@
     <text x="32" y="172" class="cmd line" style="animation-name:show15"><tspan class="accent">$ </tspan>dot-agents status</text>
     <g class="line" style="animation-name:show21">
       <text x="54" y="208">Rules: 3    Skills: 1    MCP servers: 0</text>
-      <text x="54" y="248">Claude Code<tspan x="295" class="ok">● Synced</tspan></text>
-      <text x="54" y="280">OpenAI Codex CLI<tspan x="295" class="ok">● Synced</tspan></text>
-      <text x="54" y="312">Cursor<tspan x="295" class="ok">● Synced</tspan></text>
-      <text x="503" y="248">Windsurf<tspan x="755" class="ok">● Synced</tspan></text>
-      <text x="503" y="280">Cline<tspan x="755" class="ok">● Synced</tspan></text>
-      <text x="503" y="312">GitHub Copilot<tspan x="755" class="ok">● Synced</tspan></text>
+      <text x="54" y="248">Claude Code<tspan x="295" class="ok">&#9679; Synced</tspan></text>
+      <text x="54" y="280">OpenAI Codex CLI<tspan x="295" class="ok">&#9679; Synced</tspan></text>
+      <text x="54" y="312">Cursor<tspan x="295" class="ok">&#9679; Synced</tspan></text>
+      <text x="503" y="248">Windsurf<tspan x="755" class="ok">&#9679; Synced</tspan></text>
+      <text x="503" y="280">Cline<tspan x="755" class="ok">&#9679; Synced</tspan></text>
+      <text x="503" y="312">GitHub Copilot<tspan x="755" class="ok">&#9679; Synced</tspan></text>
     </g>
     <text x="32" y="366" class="cmd line" style="animation-name:show43"><tspan class="accent">$ </tspan>dot-agents sync<tspan class="small">    # after editing a shared rule</tspan></text>
     <text x="54" y="400" class="line" style="animation-name:show50"><tspan class="ok">ok </tspan>Synced 6 files, 3 unchanged.</text>

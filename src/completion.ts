@@ -4,14 +4,16 @@ export const SHELLS = ["bash", "zsh", "fish", "powershell"] as const;
 export type Shell = (typeof SHELLS)[number];
 
 const common = "--dir --home --help";
+const profiled = "--profile " + common;
 const commands = {
+  profile: "list create " + common,
   init: "--yes --preset " + common,
-  sync: "--dry-run --watch " + common,
+  sync: "--dry-run --watch " + profiled,
   install: common,
   update: "--frozen " + common,
-  diff: common,
-  status: common,
-  doctor: "--fix " + common,
+  diff: profiled,
+  status: profiled,
+  doctor: "--fix " + profiled,
   add: "mcp --command --args --env --force " + common,
   completion: SHELLS.join(" ") + " --help",
 };

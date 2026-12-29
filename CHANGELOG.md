@@ -5,6 +5,21 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2026-12-29
+
+### Added
+
+- Create named environments with `dot-agents profile create <name>`. Use `dot-agents profile list` to inspect each target list and extra rule count.
+- Select a profile with `--profile <name>` on `sync`, `status`, `diff`, and `doctor`, including watch, dry-run, and repair modes. Omitting the flag keeps the base configuration.
+- Set profile targets, append ordered Markdown from `.agents/profiles/<name>/`, and override MCP servers, environment variables, and headers without rewriting shared settings.
+- Use `createProfile`, `listProfiles`, `resolveProfile` and profile-aware project contexts in the TypeScript SDK.
+- Find the HOL Registry, companion MCP server, Glama listing, fullstack starter, and security pack in the README badges.
+
+### Changed
+
+- The composite GitHub Action runs `dot-agents-cli@1.2.0` and accepts an optional `profile` input. Newly generated team workflows use `hidsp/dot-agents@v1.2.0`.
+- Profile repairs preserve outputs for other environments. Base repairs retain targets declared by a profile. Existing version 1 TOML files remain valid.
+
 ## [1.1.0] - 2026-12-28
 
 ### Added

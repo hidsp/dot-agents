@@ -25,6 +25,7 @@ import {
   type InitResult,
 } from "./core/init.js";
 import { runInstall, runUpdate, type PackResult } from "./core/packs.js";
+import { createProfile, listProfiles } from "./core/profiles.js";
 import { runStatus, type StatusReport } from "./core/status.js";
 import type { ScanResult } from "./core/scanner.js";
 import {
@@ -102,7 +103,7 @@ function printPacks(result: PackResult, root: string): void {
     return;
   }
   for (const pack of result.packs) {
-    console.log(pc.green("ok"), pack.source, pc.dim(pack.revision), "·", pack.files.length, "file(s)");
+    console.log(pc.green("ok"), pack.source, pc.dim(pack.revision), "\u00b7", pack.files.length, "file(s)");
     if (pack.servers.length) {
       console.log("MCP templates:", pack.servers.map(({ name }) => name).join(", "));
       console.log(pc.yellow("Review new templates in .agents/config.toml before enabling them."));
@@ -203,17 +204,18 @@ function printInitResult(result: InitResult, context: ProjectContext): void {
   printSyncResult(result.sync, context.root);
 }
 
-function printStatus(report: StatusReport): void {
+function printStatus(report: StatusReport, profile?: string): void {
   console.log(pc.bold("dot-agents") + pc.dim("  /  project status"));
+  if (profile) console.log("Profile: " + pc.cyan(profile));
   console.log(`Rules: ${report.rules}   Skills: ${report.skills}   MCP servers: ${report.servers} (${report.enabledServers} enabled)\n`);
   console.log(pc.bold("Target              Sync health"));
-  console.log(pc.dim("───────────────────────────────"));
+  console.log(pc.dim("\u2500".repeat(31)));
   for (const { target, synced } of report.targets) {
-    const health = synced ? pc.green("● Synced") : pc.yellow("● Drifted");
+    const health = synced ? pc.green("\u25cf Synced") : pc.yellow("\u25cf Drifted");
     console.log(pc.cyan(targetLabel(target).padEnd(20)) + health);
   }
   if (report.targets.some(({ synced }) => !synced)) {
-    console.log(pc.dim("\nRun dot-agents doctor for details."));
+    console.log(pc.dim("\nRun dot-agents doctor" + (profile ? " --profile " + profile : "") + " for details."));
   }
 }
 
@@ -267,7 +269,11 @@ interface InitActionOptions extends DirectoryOptions {
   preset?: Preset;
 }
 
-interface SyncActionOptions extends DirectoryOptions {
+interface ProfileOptions extends DirectoryOptions {
+  profile?: string;
+}
+
+interface SyncActionOptions extends ProfileOptions {
   dryRun?: boolean;
   watch?: boolean;
 }
@@ -283,8 +289,7 @@ interface AddMcpActionOptions extends DirectoryOptions {
 async function watchProject(context: ProjectContext): Promise<void> {
   console.log(`${pc.bold("Watching")} .agents/ for changes. Press Ctrl+C to stop.`);
   const handle = await watchWorkspace({
-    root: context.root,
-    homeDir: context.homeDir,
+    ...context,
     onSync(result, error) {
       const stamp = pc.dim(new Date().toISOString().slice(11, 19));
       if (result === null) {
@@ -316,6 +321,10 @@ function addDirectoryOptions(command: Command): Command {
     .option("--home <path>", "Home directory to scan and sync (default: user home)");
 }
 
+function addProfileOptions(command: Command): Command {
+  return addDirectoryOptions(command).option("--profile <name>", "Use a named configuration profile");
+}
+
 export function buildProgram(): Command {
   const program = new Command();
 
@@ -335,6 +344,8 @@ export function buildProgram(): Command {
         "  $ dot-agents add mcp github --command npx --args -y @modelcontextprotocol/server-github",
         "  $ dot-agents sync --dry-run",
         "  $ dot-agents sync --watch",
+        "  $ dot-agents profile create work",
+        "  $ dot-agents sync --profile work",
         "  $ dot-agents install github:owner/repo/rules",
         "  $ dot-agents update",
         "  $ dot-agents diff",
@@ -382,7 +393,22 @@ export function buildProgram(): Command {
       );
     });
 
-  addDirectoryOptions(
+  const profile = program.command("profile").description("Manage named configuration profiles");
+  addDirectoryOptions(profile.command("list").description("List profiles, targets, and extra rule counts"))
+    .action(async (options: DirectoryOptions) => {
+      const profiles = await listProfiles(resolveContext(options).root);
+      if (!profiles.length) console.log('No profiles configured. Run "dot-agents profile create <name>".');
+      for (const item of profiles) {
+        console.log(`${pc.cyan(item.name)}  ${item.targets.join(", ")}  (+${item.extraRules} ${item.extraRules === 1 ? "rule" : "rules"})`);
+      }
+    });
+  addDirectoryOptions(profile.command("create <name>").description("Create a profile and its rule directory"))
+    .action(async (name: string, options: DirectoryOptions) => {
+      await createProfile(resolveContext(options).root, name);
+      console.log(`${pc.green("+")} Created [profiles.${name}] and .agents/profiles/${name}/`);
+    });
+
+  addProfileOptions(
     program
       .command("sync")
       .description("Compile .agents/ into all configured agent outputs")
@@ -403,7 +429,7 @@ export function buildProgram(): Command {
       if (options.dryRun === true && options.watch === true) {
         throw new ConfigError("--dry-run and --watch cannot be combined.");
       }
-      const context = resolveContext({ dir: options.dir, home: options.home });
+      const context = resolveContext(options);
       if (options.watch === true) {
         await watchProject(context);
         return;
@@ -429,9 +455,9 @@ export function buildProgram(): Command {
     printPacks(await runUpdate(context, { frozen: options.frozen }), context.root);
   });
 
-  addDirectoryOptions(
+  addProfileOptions(
     program.command("diff").description("Print unified diffs without writing files. Exit 1 on drift"),
-  ).action(async (options: DirectoryOptions) => {
+  ).action(async (options: ProfileOptions) => {
     const result = await runSync(resolveContext(options), { dryRun: true });
     if (result.changed === 0) {
       console.log(pc.green("ok") + " Everything is in sync.");
@@ -443,24 +469,23 @@ export function buildProgram(): Command {
     process.exitCode = 1;
   });
 
-  addDirectoryOptions(
+  addProfileOptions(
     program.command("status").description("Show configured targets, source counts, and sync health"),
-  ).action(async (options: DirectoryOptions) => {
-    printStatus(await runStatus(resolveContext(options)));
+  ).action(async (options: ProfileOptions) => {
+    printStatus(await runStatus(resolveContext(options)), options.profile);
   });
 
-  addDirectoryOptions(
+  addProfileOptions(
     program
       .command("doctor")
       .option("--fix", "Repair drift, restore source directories, and remove unchanged orphan outputs")
       .description("Audit generated configs, MCP executables, environment variables, and drift"),
   )
     .addHelpText("after", ["", "Examples:", "  $ dot-agents doctor"].join("\n"))
-    .action(async (options: DirectoryOptions & { fix?: boolean }) => {
-      const context = resolveContext({ dir: options.dir, home: options.home });
+    .action(async (options: ProfileOptions & { fix?: boolean }) => {
+      const context = resolveContext(options);
       const report = await runDoctor({
-        root: context.root,
-        homeDir: context.homeDir,
+        ...context,
         fix: options.fix,
         env: process.env,
       });

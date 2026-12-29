@@ -9,6 +9,8 @@ export {
   ManifestFileSchema,
   ManifestSchema,
   McpServerSchema,
+  ProfileNameSchema,
+  ProfileSchema,
   ConfigSchema,
   createDefaultConfig,
   extractEnvReferences,
@@ -21,6 +23,7 @@ export type {
   Manifest,
   McpServer,
   AgentsConfig,
+  Profile,
   AgentsConfig as DotAgentsConfig,
   McpServer as McpServerConfig,
   DefaultConfigOptions,
@@ -31,6 +34,7 @@ export {
   CONFIG_FILE,
   RULES_DIR,
   SKILLS_DIR,
+  PROFILES_DIR,
   MANIFEST_FILE,
   BACKUP_DIR,
   ConfigError,
@@ -108,6 +112,9 @@ export type {
   WatchOptions,
   WatchHandle,
 } from "./core/sync.js";
+
+export { createProfile, listProfiles, resolveProfile } from "./core/profiles.js";
+export type { ProfileSummary } from "./core/profiles.js";
 
 export { runStatus } from "./core/status.js";
 export type { StatusReport } from "./core/status.js";

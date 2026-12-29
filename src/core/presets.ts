@@ -50,7 +50,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - uses: hidsp/dot-agents@v1.1.0
+      - uses: hidsp/dot-agents@v1.2.0
 `;
 
 export async function writeStarter(root: string, path: string, content: string): Promise<boolean> {

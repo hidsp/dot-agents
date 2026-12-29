@@ -5,17 +5,24 @@
 [![license](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 [![Node.js 20+](https://img.shields.io/badge/node-%3E%3D20-43853d)](https://nodejs.org)
 
+[![HOL Registry listing](https://img.shields.io/badge/HOL_Registry-listed-1a7f64)](https://hol.org/registry/plugins)
+[![Companion MCP server](https://img.shields.io/badge/MCP-companion_server-2864b0)](https://github.com/hidsp/dot-agents-mcp)
+[![MCP server on Glama](https://img.shields.io/badge/Glama-MCP_server-6750a4)](https://glama.ai/mcp/servers/@hidsp/dot-agents-mcp)
+[![Official fullstack starter](https://img.shields.io/badge/Starter-fullstack-2864b0)](https://github.com/hidsp/dot-agents-starter-fullstack)
+[![Official security pack](https://img.shields.io/badge/Pack-security-1a7f64)](https://github.com/hidsp/dot-agents-pack-security)
+
 ![dot-agents terminal demo](./assets/demo.svg)
 
 **One source of truth for AI coding agent rules, skills, and MCP servers.**
 
 Write your instructions once in `.agents/`. `dot-agents` compiles, validates, and syncs them to Claude Code, OpenAI Codex CLI, Cursor, Windsurf, Cline, and GitHub Copilot in a single command.
 
-**New in v1.1.0** · [Install shared packs](#remote-packs), lock their revisions, and [review drift](#review-drift) with `dot-agents diff`. The stable CLI and TypeScript SDK follow semantic versioning. Existing version 1 TOML projects need no migration.
+**Version 1.2.0** adds [profiles](#configuration-profiles) for work, personal projects, and CI. Each profile can select targets, add rules, and override MCP settings. Existing version 1 TOML files need no migration.
 
 ## Ecosystem & Companion Tools
 
 - **[dot-agents-mcp](https://github.com/hidsp/dot-agents-mcp)** is the official MCP server built on the dot-agents TypeScript SDK.
+- Start a project with the [official fullstack starter](https://github.com/hidsp/dot-agents-starter-fullstack) or [install shared rules](#remote-packs) from the [security pack](https://github.com/hidsp/dot-agents-pack-security).
 - Listed in the **[HOL Registry](https://github.com/hashgraph-online/awesome-ai-plugins/blob/main/README.md#tools--integrations)** under Tools & Integrations.
 
 ## The problem
@@ -72,6 +79,59 @@ preset = "team"
 ```
 
 An explicit `--preset` wins. Without a local flag or global default, `init` remains interactive and `init --yes` imports all discovered settings, including home settings.
+
+## Configuration profiles
+
+A profile applies to one command. With no `--profile` flag, the CLI reads the base configuration. Profiles share the same output paths, so switching profiles can change what `diff` reports.
+
+In an initialized project, create a profile and add a rule.
+
+```sh
+dot-agents profile create work
+echo "Run the integration suite before merging." > .agents/profiles/work/10-testing.md
+dot-agents profile list
+```
+
+`profile create` adds an empty `[profiles.work]` section to `.agents/config.toml` and creates its rule directory. It preserves existing rule files and leaves generated files alone. If you use an inline TOML table for `profiles`, creating a profile can reformat the config and remove comments.
+
+Names start with a letter or digit and can contain up to 64 ASCII letters, digits, underscores, and dashes. Use the exact name when selecting a profile.
+
+Edit the new section in place. The example below includes a shared server so you can see which settings change.
+
+```toml
+[mcp.servers.build]
+command = "node"
+args = ["scripts/build-server.js"]
+env = { TOKEN = "${BUILD_TOKEN}", REGION = "shared" }
+
+[profiles.work]
+targets = ["claude", "cursor", "codex"]
+
+[profiles.work.mcp.servers.build]
+env = { TOKEN = "${WORK_BUILD_TOKEN}" }
+
+[profiles.personal.mcp.servers.build]
+enabled = false
+
+[profiles.ci]
+targets = ["copilot", "cline"]
+```
+
+- **Targets** default to `project.targets`. A profile's `targets` replaces the full list and must contain at least one supported target, with no duplicates. Unselected files are left untouched.
+- **Rules** start with the base rules in their usual order. The CLI then appends visible `.md` files directly under `.agents/profiles/<name>/` in filename order. Extra rules are optional. `profile list` shows each profile's targets and extra rule count.
+- **MCP servers** inherit their base settings. The `work` example changes `TOKEN` while keeping `REGION`. Environment variables and headers merge by key, and arrays such as `args` replace the inherited array. Changing transport requires fresh connection settings. You can also add a server under `[profiles.work.mcp.servers.<name>]`.
+- **MCP controls** apply at two levels. Set `enabled = false` on one server to exclude it from generated settings. Set it under `[profiles.work.mcp]` to leave MCP files unmanaged for that profile. A profile can also enable MCP when the base preset disables it. Keep secrets in environment variables.
+
+```sh
+dot-agents sync --profile work --dry-run
+dot-agents sync --profile work
+dot-agents status --profile work
+dot-agents diff --profile work
+dot-agents doctor --profile work
+dot-agents doctor --profile work --fix
+```
+
+`sync --watch` retains the selected profile. `status` and `diff` are read-only. `doctor` checks the selected targets and applicable MCP servers. With a profile, `doctor --fix` repairs drift without pruning other targets. Run `dot-agents sync` to regenerate the base targets. Check the [diff](#review-drift) before committing environment-specific output.
 
 ## Remote packs
 
@@ -188,13 +248,15 @@ MCP server targets are limited to `claude`, `codex`, and `cursor`.
 | `dot-agents completion <shell>` | Print completions for Bash, Zsh, Fish, or PowerShell |
 | `dot-agents init --preset <name>` | Initialize a minimal, team, or full project without prompts |
 | `dot-agents init [--yes]` | Scan for existing agent configs and create `.agents/` interactively (or import everything with `--yes`) |
+| `dot-agents profile create <name>` | Add a profile section and its Markdown directory |
+| `dot-agents profile list` | Show configured profiles, targets, and extra rule counts |
 | `dot-agents install <source>` | Install a GitHub or HTTPS pack, lock it, and sync |
 | `dot-agents update [--frozen]` | Refresh all packs or verify locked revisions, then sync |
-| `dot-agents diff` | Show a read-only unified diff and exit 1 on drift |
-| `dot-agents sync [--dry-run] [--watch]` | Compile `.agents/` into all configured targets |
-| `dot-agents status` | Show sync health for each configured target, active rule and skill counts, and configured and enabled MCP server counts |
-| `dot-agents doctor` | Audit generated files, MCP executables on `PATH`, referenced environment variables, and drift. Exits 1 when issues are found |
-| `dot-agents doctor --fix` | Recreate missing source directories, sync configured outputs, remove unchanged files from removed targets, then repeat diagnostics |
+| `dot-agents diff [--profile <name>]` | Show a read-only unified diff and exit 1 on drift |
+| `dot-agents sync [--dry-run] [--watch] [--profile <name>]` | Compile `.agents/` into all configured targets |
+| `dot-agents status [--profile <name>]` | Show sync health for each configured target, active rule and skill counts, and configured and enabled MCP server counts |
+| `dot-agents doctor [--profile <name>]` | Audit generated files, MCP executables on `PATH`, referenced environment variables, and drift. Exits 1 when issues are found |
+| `dot-agents doctor --fix [--profile <name>]` | Recreate missing source directories, sync configured outputs, remove unchanged files from removed targets, then repeat diagnostics |
 | `dot-agents add mcp <name> --command <cmd> [--args <args...>] [--env KEY=VALUE]... [--force]` | Register an MCP server in `.agents/config.toml` and sync immediately |
 | `dot-agents --version` | Print the version |
 
@@ -249,15 +311,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - uses: hidsp/dot-agents@v1.1.0
+      - uses: hidsp/dot-agents@v1.2.0
 ```
 
-The Action runs `npx --yes dot-agents-cli@1.1.0 doctor` by default. To fail on drift and print the patch without checking MCP executables or environment variables, set the command to `diff`. For a monorepo, point `working-directory` at the subproject.
+The Action runs `npx --yes dot-agents-cli@1.2.0 doctor` by default. To fail on drift and print the patch without checking MCP executables or environment variables, set the command to `diff`. The optional `profile` input selects a profile for `sync`, `status`, `diff`, or `doctor`. Omit it for the base configuration. Commit the outputs for the profile CI checks. For a monorepo, point `working-directory` at the subproject.
 
 ```yaml
-- uses: hidsp/dot-agents@v1.1.0
+- uses: hidsp/dot-agents@v1.2.0
   with:
     command: diff
+    profile: ci
     working-directory: packages/app
 ```
 
@@ -312,6 +375,9 @@ MCP servers support `stdio` (default: `command`, `args`, `env`, `cwd`) and `http
     10-style.md
   skills/
     deploy.md         Reusable skill, synced to Claude Code commands
+  profiles/
+    work/
+      10-testing.md   Additional work rules
   .lock.json          Remote pack revisions and SHA-256 hashes
   .manifest.json      Hashes of generated files (used for drift detection)
   .backup/            Timestamped backups of overwritten user files
@@ -325,6 +391,7 @@ flowchart LR
     CFG[".agents/config.toml"]
     RULES[".agents/rules/*.md"]
     SKILLS[".agents/skills/*.md"]
+    PROFILES[".agents/profiles/&lt;name&gt;/*.md"]
   end
 
   subgraph Core["dot-agents core"]
@@ -348,6 +415,7 @@ flowchart LR
   CFG --> SCHEMA
   RULES --> SCHEMA
   SKILLS --> SCHEMA
+  PROFILES --> PLAN
   SCHEMA --> COMPILER
   COMPILER --> PLAN
   PLAN <--> MANIFEST
@@ -409,6 +477,18 @@ const server: McpServerConfig | undefined = config.mcp.servers.docs;
 console.log(server?.transport);
 const { repairs, issues } = await runDoctor({ ...context, fix: true });
 console.log(repairs, issues);
+```
+
+The SDK accepts a profile in the project context. Use the same context for each operation so diagnostics match the proposed output.
+
+```ts
+import { listProfiles, resolveContext, runDoctor, runStatus, runSync } from "dot-agents-cli";
+
+const work = resolveContext({ profile: "work" });
+console.table(await listProfiles(work.root));
+console.table((await runStatus(work)).targets);
+console.log((await runSync(work, { dryRun: true })).changed);
+console.log((await runDoctor(work)).issues);
 ```
 
 The same pack operations are available in the SDK. Each returns a `PackResult` containing the processed lock entries and the sync result. An update with no installed packs returns `sync: null`.

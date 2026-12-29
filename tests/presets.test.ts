@@ -62,7 +62,7 @@ describe("init presets", () => {
     const yaml: unknown = parse(await readFixture(root, workflow));
     expect(yaml).toMatchObject({
       permissions: { contents: "read" },
-      jobs: { doctor: { steps: expect.arrayContaining([{ uses: "hidsp/dot-agents@v1.1.0" }]) } },
+      jobs: { doctor: { steps: expect.arrayContaining([{ uses: "hidsp/dot-agents@v1.2.0" }]) } },
     });
     await addMcpServer({ root, command: "node", name: "test" });
     await runSync(workspace);

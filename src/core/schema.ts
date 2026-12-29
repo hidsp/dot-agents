@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 // Existing configs with no explicit targets must keep their original outputs.
-const MCP_TARGETS = ["claude", "codex", "cursor"] as const;
+export const MCP_TARGETS = ["claude", "codex", "cursor"] as const;
 export const RULE_TARGETS = ["windsurf", "cline", "copilot"] as const;
 export type RuleTarget = (typeof RULE_TARGETS)[number];
 export const TARGETS = [...MCP_TARGETS, ...RULE_TARGETS] as const;
@@ -46,20 +46,27 @@ const EnvRecordSchema = z.record(
 
 const HeaderRecordSchema = z.record(z.string().min(1), z.string());
 
-export const McpServerSchema = z
-  .object({
-    transport: z.enum(MCP_TRANSPORTS).default("stdio"),
-    command: z.string().min(1).optional(),
-    args: z.array(z.string()).default([]),
-    env: EnvRecordSchema.default({}),
-    cwd: z.string().min(1).optional(),
-    url: z.string().url().optional(),
-    headers: HeaderRecordSchema.default({}),
-    description: z.string().min(1).optional(),
-    enabled: z.boolean().default(true),
-    targets: z.array(z.enum(MCP_TARGETS)).min(1).optional(),
-  })
-  .strict()
+// A profile patch has no defaults. Apply defaults only after merging with the base server.
+const serverFields = z.strictObject({
+  transport: z.enum(MCP_TRANSPORTS),
+  command: z.string().min(1).optional(),
+  args: z.array(z.string()),
+  env: EnvRecordSchema,
+  cwd: z.string().min(1).optional(),
+  url: z.string().url().optional(),
+  headers: HeaderRecordSchema,
+  description: z.string().min(1).optional(),
+  enabled: z.boolean(),
+  targets: z.array(z.enum(MCP_TARGETS)).min(1).optional(),
+});
+
+export const McpServerSchema = serverFields.extend({
+  transport: serverFields.shape.transport.default("stdio"),
+  args: serverFields.shape.args.default([]),
+  env: EnvRecordSchema.default({}),
+  headers: HeaderRecordSchema.default({}),
+  enabled: z.boolean().default(true),
+})
   .superRefine((server, ctx) => {
     if (server.transport === "stdio") {
       if (server.command === undefined) {
@@ -130,9 +137,27 @@ const TargetsSchema = z
   .min(1, "Select at least one target")
   .refine((targets) => new Set(targets).size === targets.length, "Targets must be unique");
 
+export const ProfileNameSchema = z.string()
+  .regex(/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/, "Use 1-64 letters, digits, underscores or dashes, starting with a letter or digit")
+  .refine((name) => !(name in Object.prototype) && !/^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i.test(name),
+    "Reserved profile name");
+
+const serverName = z.string().regex(MCP_NAME_PATTERN, "Invalid MCP server name");
+
+export const ProfileSchema = z.strictObject({
+  targets: TargetsSchema.optional(),
+  mcp: z.strictObject({
+    enabled: z.boolean().optional(),
+    servers: z.record(serverName, serverFields.partial()).optional(),
+  }).optional(),
+});
+
+export type Profile = z.infer<typeof ProfileSchema>;
+
 export const ConfigSchema = z
   .object({
     version: z.literal(1).default(1),
+    profiles: z.record(ProfileNameSchema, ProfileSchema).optional(),
     project: z
       .object({
         name: z.string().trim().min(1).optional(),
@@ -162,7 +187,7 @@ export const ConfigSchema = z
     mcp: z
       .object({
         enabled: z.boolean().optional(),
-        servers: z.record(z.string().regex(MCP_NAME_PATTERN, "Invalid MCP server name"), McpServerSchema).default({}),
+        servers: z.record(serverName, McpServerSchema).default({}),
       })
       .strict()
       .default(() => ({ servers: {} })),

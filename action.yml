@@ -5,6 +5,10 @@ inputs:
     description: CLI command and optional space-separated arguments
     required: false
     default: doctor
+  profile:
+    description: Optional named profile for sync, status, diff, or doctor
+    required: false
+    default: ""
   working-directory:
     description: Project directory containing .agents
     required: false
@@ -17,6 +21,10 @@ runs:
       working-directory: ${{ inputs.working-directory }}
       env:
         DOT_AGENTS_COMMAND: ${{ inputs.command }}
+        DOT_AGENTS_PROFILE: ${{ inputs.profile }}
       run: |
         read -r -a args <<< "$DOT_AGENTS_COMMAND"
-        npx --yes dot-agents-cli@1.1.0 "${args[@]}"
+        if [[ -n "$DOT_AGENTS_PROFILE" ]]; then
+          args+=("--profile" "$DOT_AGENTS_PROFILE")
+        fi
+        npx --yes dot-agents-cli@1.2.0 "${args[@]}"

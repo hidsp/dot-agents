@@ -8,6 +8,7 @@ export const AGENTS_DIR = ".agents";
 export const CONFIG_FILE = "config.toml";
 export const RULES_DIR = "rules";
 export const SKILLS_DIR = "skills";
+export const PROFILES_DIR = "profiles";
 export const MANIFEST_FILE = ".manifest.json";
 export const BACKUP_DIR = ".backup";
 
@@ -99,6 +100,8 @@ export function serializeConfig(config: AgentsConfig): string {
     skills: { enabled: config.skills.enabled },
     sync: { header: config.sync.header, backup: config.sync.backup },
   };
+
+  if (config.profiles !== undefined) document.profiles = config.profiles;
 
   const serverNames = Object.keys(config.mcp.servers).sort();
   if (serverNames.length > 0 || config.mcp.enabled !== undefined) {

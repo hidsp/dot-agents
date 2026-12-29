@@ -35,6 +35,7 @@ export interface CompiledFile {
 }
 
 export interface LoadedRule {
+  profile?: string;
   name: string;
   relativePath: string;
   content: string;
@@ -226,8 +227,9 @@ function renderRulesBody(rules: readonly LoadedRule[]): string {
   }
   return rules
     .map((rule) => {
-      const source = toPosixPath(rule.relativePath);
-      return `<!-- source: .agents/rules/${source} -->\n\n${rule.content.trim()}`;
+      const directory = rule.profile === undefined ? "rules" : "profiles/" + rule.profile;
+      const source = directory + "/" + toPosixPath(rule.relativePath);
+      return `<!-- source: .agents/${source} -->\n\n${rule.content.trim()}`;
     })
     .join("\n\n");
 }

@@ -43,20 +43,24 @@ import {
   type ManifestFileSchema,
   type TargetName,
 } from "./schema.js";
+import { loadProfileRules, resolveProfile } from "./profiles.js";
 import type { z } from "zod";
 
 export interface ProjectContext {
+  profile?: string;
   root: string;
   homeDir: string;
 }
 
 export interface ContextOptions {
+  profile?: string;
   dir?: string;
   home?: string;
 }
 
 export function resolveContext(options: ContextOptions = {}): ProjectContext {
   return {
+    ...(options.profile !== undefined && { profile: options.profile }),
     root: resolve(options.dir ?? process.cwd()),
     homeDir: resolve(options.home ?? homedir()),
   };
@@ -279,9 +283,11 @@ function absolutePathFor(context: ProjectContext, file: CompiledFile): string {
 }
 
 export async function planSync(context: ProjectContext): Promise<SyncPlan> {
-  const { config } = await loadConfig(context.root);
+  const { config: base } = await loadConfig(context.root);
+  const config = context.profile === undefined ? base : resolveProfile(base, context.profile);
   const manifest = await loadManifest(context.root);
   const rules = await loadRules(context.root, config);
+  if (context.profile !== undefined) rules.push(...await loadProfileRules(context.root, context.profile));
   const skills = await loadSkills(context.root, config);
   const input: CompileInput = { config, rules, skills };
 
@@ -475,7 +481,7 @@ export async function watchWorkspace(options: WatchOptions): Promise<WatchHandle
       `No .agents directory found in ${options.root}. Run "dot-agents init" before using --watch.`,
     );
   }
-  const context: ProjectContext = { root: options.root, homeDir: options.homeDir };
+  const context: ProjectContext = { root: options.root, homeDir: options.homeDir, profile: options.profile };
   const debounceMs = options.debounceMs ?? 150;
   const watchers = new Map<string, FSWatcher>();
   let timer: NodeJS.Timeout | null = null;

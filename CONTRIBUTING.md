@@ -36,6 +36,7 @@ src/
   core/
     schema.ts       Zod schemas for config.toml and MCP servers
     config.ts       Config load/save and TOML serialization
+    profiles.ts     Profile creation, resolution, and additional rules
     scanner.ts      Detection and import of legacy agent configs
     compiler.ts     Target adapters for all six tools
     pack-source.ts  GitHub and HTTPS downloads

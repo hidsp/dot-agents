@@ -101,6 +101,7 @@ export async function runDoctor(options: DoctorOptions): Promise<DoctorReport> {
   const context: ProjectContext = {
     root: resolve(options.root),
     homeDir: resolve(options.homeDir),
+    profile: options.profile,
   };
   const env = options.env ?? process.env;
   const platform = options.platform ?? process.platform;
@@ -114,6 +115,7 @@ export async function runDoctor(options: DoctorOptions): Promise<DoctorReport> {
     plan = await planSync(context);
   }
   const issues: Diagnostic[] = [];
+  const syncCommand = "dot-agents sync" + (context.profile ? " --profile " + context.profile : "");
 
   for (const file of plan.files) {
     if (file.action === "create") {
@@ -121,14 +123,14 @@ export async function runDoctor(options: DoctorOptions): Promise<DoctorReport> {
         category: "drift",
         target: file.file.target,
         path: file.file.displayPath,
-        message: `Missing ${file.file.displayPath}. Run "dot-agents sync" to generate it.`,
+        message: `Missing ${file.file.displayPath}. Run "${syncCommand}" to generate it.`,
       });
     } else if (file.action === "update") {
       issues.push({
         category: "drift",
         target: file.file.target,
         path: file.file.displayPath,
-        message: `${file.file.displayPath} is out of sync: ${file.reason}. Run "dot-agents sync" to update it.`,
+        message: `${file.file.displayPath} is out of sync: ${file.reason}. Run "${syncCommand}" to update it.`,
       });
     }
   }
