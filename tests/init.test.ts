@@ -187,6 +187,19 @@ describe("init", () => {
     await expect(runInit({ root, homeDir, yes: true })).rejects.toThrow(/already initialized/);
   });
 
+  it("imports and backs up a manual rule that quotes the generated header", async () => {
+    const { root } = workspace;
+    const manual = ["Keep this example.", "", "```html", `<!-- ${GENERATED_MARKER} -->`, "```", ""].join("\n");
+    await writeFixture(root, "CLAUDE.md", manual);
+
+    const result = await runInit({ ...workspace, yes: true, targets: ["claude"] });
+
+    expect(result.rulesWritten).toEqual(["claude.md"]);
+    expect(await readFixture(root, ".agents/rules/claude.md")).toBe(manual);
+    expect(result.sync?.backups).toHaveLength(1);
+    expect(await readFileIfExists(result.sync!.backups[0]!)).toBe(manual);
+  });
+
   it("creates a fresh .agents setup when no legacy configs exist", async () => {
     const { root, homeDir } = workspace;
 
