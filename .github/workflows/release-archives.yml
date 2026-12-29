@@ -1,0 +1,62 @@
+name: Release archives
+
+on:
+  push:
+    branches: [main]
+    paths: [.github/release-archives.json]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  archives:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24.22.3
+      - name: Check release references and prepare sources
+        run: |
+          manifest=.github/release-archives.json
+          tag=$(jq -er .tag "$manifest")
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          git fetch --depth=1 origin "refs/tags/$tag:refs/tags/$tag"
+          test "$(git rev-parse "$tag^{commit}")" = "$(jq -er .cli "$manifest")"
+          git worktree add --detach cli "$tag"
+          git clone --quiet --no-checkout https://github.com/hidsp/dot-agents-mcp.git mcp
+          ref=$(jq -er .mcp "$manifest")
+          [[ "$ref" =~ ^[0-9a-f]{40}$ ]]
+          git -C mcp checkout --detach "$ref"
+          test "v$(node -p "require('./cli/package.json').version")" = "$tag"
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+      - name: Build and verify both lockfile-based packages
+        run: |
+          umask 022
+          mkdir archives
+          for package in cli mcp; do
+            (
+              cd "$package"
+              npm ci --ignore-scripts --prefer-offline --no-fund --no-audit
+              npm run build
+              name=$(npm pack --silent)
+              echo "$(jq -er ".${package}Sha256" ../.github/release-archives.json)  $name" | sha256sum --check
+              if [[ "$package" == cli ]]; then
+                npm cache add "./$name"
+                mv "$name" ../archives/
+              else
+                mv "$name" "../archives/${name%.tgz}-sdk-${TAG#v}.tgz"
+              fi
+            )
+          done
+      - name: Attach verified archives without replacing existing assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" archives/*.tgz --repo "$GITHUB_REPOSITORY"
