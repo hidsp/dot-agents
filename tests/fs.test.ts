@@ -80,6 +80,15 @@ describe("filesystem utilities", () => {
     expect(colorizeDiff("")).toBe("");
   });
 
+  it("recognizes the generated header only at the start of the Markdown body", () => {
+    const frontmatter = "---\r\ndescription: Review\r\n---\r\n\r\n";
+    expect(isGeneratedContent(frontmatter + generatedComment() + "\r\nReview.")).toBe(true);
+    expect(isGeneratedContent("\uFEFF" + frontmatter + generatedComment())).toBe(true);
+    expect(isGeneratedContent(frontmatter + "Review.\r\n" + generatedComment())).toBe(false);
+    expect(isGeneratedContent("---\n---\nReview.\n---\n" + generatedComment())).toBe(false);
+    expect(isGeneratedContent("    " + generatedComment())).toBe(false);
+  });
+
   it("detects generated content, hashes, and path containment", async () => {
     expect(generatedComment()).toBe(`<!-- ${GENERATED_MARKER} -->`);
     expect(isGeneratedContent(`<!-- ${GENERATED_MARKER} -->\ntext`)).toBe(true);

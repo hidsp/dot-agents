@@ -10,7 +10,9 @@ export function generatedComment(): string {
 }
 
 export function isGeneratedContent(content: string): boolean {
-  return content.includes(GENERATED_MARKER);
+  // Cursor rules and skill commands put YAML frontmatter before the header.
+  const body = content.replace(/^\uFEFF/, "").replace(/^---\r?\n(?:[^\n]*\n)*?---\r?\n/, "");
+  return body.match(/[^\r\n]+/)?.[0] === generatedComment();
 }
 
 export function sha256(content: string): string {
