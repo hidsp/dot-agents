@@ -6,7 +6,25 @@
 
 Write project rules in `.agents/rules/`. Run `dot-agents sync` to update `CLAUDE.md`, `AGENTS.md`, Cursor rules and the other files your team uses. The CLI and TypeScript SDK support [12 coding agents](#dot-agents-ecosystem).
 
-![One rule in .agents/ syncs to Claude Code, Codex, Cursor and nine other agents.](assets/demo.gif)
+![Install dot-agents, add a pnpm rule, sync Claude Code and Codex, then verify both files.](assets/terminal.gif)
+
+<details>
+<summary>Sync a rule to Claude Code and Codex · Copy commands</summary>
+
+Start in an empty directory with Node.js 20 or newer. The example installs the CLI globally.
+
+```sh
+npm i -g dot-agents-cli
+dot-agents init --preset minimal --target claude --target codex
+echo "Use pnpm." >> .agents/rules/project.md
+dot-agents sync
+grep pnpm CLAUDE.md AGENTS.md
+dot-agents diff
+```
+
+Both generated files should contain `Use pnpm.` and the final diff should exit with code 0.
+
+</details>
 
 Use `dot-agents diff` to review changes locally or catch drift in CI. You can also [share skills](#translate-a-skill), [test MCP servers](#manage-mcp-servers) and [switch profiles](#configuration-profiles).
 
@@ -18,7 +36,7 @@ Use `dot-agents diff` to review changes locally or catch drift in CI. You can al
 
 ## Quickstart
 
-Install the [v1.4.2 release](https://github.com/hidsp/dot-agents/releases/tag/v1.4.2) with Node.js 20 or newer. The release archive works even when the npm version badge still shows a previous version.
+Use Node.js 20 or newer. Install from npm as shown above or use the [v1.4.2 release archive](https://github.com/hidsp/dot-agents/releases/tag/v1.4.2).
 
 ```sh
 npm install --global https://github.com/hidsp/dot-agents/releases/download/v1.4.2/dot-agents-cli-1.4.2.tgz
