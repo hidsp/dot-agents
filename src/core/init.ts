@@ -16,7 +16,7 @@ import {
   type ScannedSkill,
   type ScanResult,
 } from "./scanner.js";
-import { RULE_PATHS } from "./compiler.js";
+import { EXTRA_MCP, RULE_PATHS, SKILL_DIRS } from "./compiler.js";
 import { configurePreset, resolvePreset, writeStarter, writeTeamWorkflow, type Preset } from "./presets.js";
 import { createDefaultConfig, RULE_TARGETS, TARGETS, type AgentsConfig, type TargetName } from "./schema.js";
 import { runSync, targetLabel, type SyncResult } from "./sync.js";
@@ -28,6 +28,7 @@ export interface PromptOption {
 }
 
 export interface InitPrompter {
+  selectPreset?(initial?: Preset): Promise<Preset | "custom">;
   multiselect(params: {
     message: string;
     options: readonly PromptOption[];
@@ -49,6 +50,7 @@ export interface InitOptions {
   homeDir: string;
   yes: boolean;
   preset?: Preset;
+  targets?: TargetName[];
   prompter?: InitPrompter;
   onScan?: (scan: ScanResult) => void;
 }
@@ -94,9 +96,33 @@ function mcpHint(server: ScannedMcpServer): string {
   return `${server.server.transport}, ${scope}`;
 }
 
+async function pickTargets(prompter: InitPrompter): Promise<TargetName[]> {
+  const values = await prompter.multiselect({
+    message: "Select agents to sync",
+    options: [
+      { value: "claude", label: targetLabel("claude"), hint: "CLAUDE.md, .mcp.json, .claude/commands/*.md" },
+      { value: "codex", label: targetLabel("codex"), hint: "AGENTS.md, ~/.codex/config.toml" },
+      { value: "cursor", label: targetLabel("cursor"), hint: ".cursor/rules/dot-agents.mdc, .cursor/mcp.json" },
+      ...RULE_TARGETS.map((value) => {
+        const paths = [RULE_PATHS[value]];
+        if (value === "roo" || value === "antigravity") paths.push(SKILL_DIRS[value] + "/*.md");
+        if (value === "roo" || value === "antigravity" || value === "continue") paths.push(EXTRA_MCP[value]);
+        if (value === "aider") paths.push(".aider.conf.yml");
+        return { value, label: targetLabel(value), hint: paths.join(", ") };
+      }),
+    ],
+    initialValues: [...TARGETS],
+    required: true,
+  });
+  const targets = TARGETS.filter((target) => values.includes(target));
+  if (!targets.length) throw new ConfigError("Select at least one target.");
+  return targets;
+}
+
 async function collectInteractiveSelections(
   scan: ScanResult,
   prompter: InitPrompter,
+  selected?: TargetName[],
 ): Promise<InitSelections> {
   let rules: ScannedRule[] = [];
   if (scan.rules.length > 0) {
@@ -117,7 +143,7 @@ async function collectInteractiveSelections(
   let skills: ScannedSkill[] = [];
   if (scan.skills.length > 0) {
     const selected = await prompter.multiselect({
-      message: "Select existing Claude commands to import as skills",
+      message: "Select commands and workflows to import as skills",
       options: scan.skills.map((skill) => ({
         value: skill.id,
         label: skill.displayPath,
@@ -146,37 +172,7 @@ async function collectInteractiveSelections(
     mcpServers = scan.mcpServers.filter((server) => selectedIds.has(server.id));
   }
 
-  const selectedTargets = await prompter.multiselect({
-    message: "Select targets to sync",
-    options: [
-      {
-        value: "claude",
-        label: "Claude Code",
-        hint: "CLAUDE.md, .mcp.json, .claude/commands/*.md",
-      },
-      {
-        value: "codex",
-        label: "OpenAI Codex CLI",
-        hint: "AGENTS.md, ~/.codex/config.toml",
-      },
-      {
-        value: "cursor",
-        label: "Cursor",
-        hint: ".cursor/rules/dot-agents.mdc, .cursor/mcp.json",
-      },
-      ...RULE_TARGETS.map((value) => ({
-        value,
-        label: targetLabel(value),
-        hint: RULE_PATHS[value],
-      })),
-    ],
-    initialValues: [...TARGETS],
-    required: true,
-  });
-  const targets = TARGETS.filter((target) => selectedTargets.includes(target));
-  if (targets.length === 0) {
-    throw new ConfigError("Select at least one target.");
-  }
+  const targets = selected ?? await pickTargets(prompter);
 
   const syncNow = await prompter.confirm({
     message: "Run sync now to generate agent configuration files?",
@@ -219,7 +215,16 @@ export async function runInit(options: InitOptions): Promise<InitResult> {
     );
   }
 
-  const preset = await resolvePreset(homeDir, options.preset);
+  let preset = await resolvePreset(homeDir, options.preset);
+  let targets = options.targets;
+  if (targets && (!targets.length || new Set(targets).size !== targets.length || targets.some((item) => !TARGETS.includes(item)))) {
+    throw new ConfigError("Choose one or more distinct supported targets.");
+  }
+  if (!options.yes && !options.preset && options.prompter?.selectPreset) {
+    const selection = await options.prompter.selectPreset(preset);
+    preset = selection === "custom" ? undefined : selection;
+    targets ??= await pickTargets(options.prompter);
+  }
   const scan = await scanWorkspace({ root, homeDir, projectOnly: preset !== undefined });
   options.onScan?.(scan);
 
@@ -229,14 +234,14 @@ export async function runInit(options: InitOptions): Promise<InitResult> {
       rules: scan.rules,
       skills: preset === "minimal" ? [] : scan.skills,
       mcpServers: preset === undefined || preset === "full" ? scan.mcpServers : [],
-      targets: [...TARGETS],
+      targets: targets ?? [...TARGETS],
       syncNow: true,
     };
   } else {
     if (options.prompter === undefined) {
       throw new ConfigError("Interactive init requires a terminal prompt adapter. Re-run with --yes for non-interactive setup.");
     }
-    selections = await collectInteractiveSelections(scan, options.prompter);
+    selections = await collectInteractiveSelections(scan, options.prompter, targets);
   }
 
   const projectName = await detectProjectName(root);

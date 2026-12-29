@@ -17,7 +17,8 @@ import {
   compileClaude,
   compileCodex,
   compileCursor,
-  compileProjectRule,
+  AIDER_CONFIG,
+  compileProjectTarget,
   mergeCodexConfig,
   type CodexServerConfig,
   type CompiledFile,
@@ -304,7 +305,8 @@ export async function planSync(context: ProjectContext): Promise<SyncPlan> {
       compiled.push(codex.file);
       if (config.mcp.enabled !== false) codexServers = codex.servers;
     } else {
-      compiled.push(compileProjectRule(input, target));
+      const existing = target === "aider" ? await readFileIfExists(join(context.root, AIDER_CONFIG)) : null;
+      compiled.push(...compileProjectTarget(input, target, existing));
     }
   }
 
@@ -314,6 +316,7 @@ export async function planSync(context: ProjectContext): Promise<SyncPlan> {
     const key = manifestKey(file);
     const previousContent = await readFileIfExists(path);
     const classification = classifyFile(file, previousContent, manifest.files[key]);
+    if (file.relativePath === AIDER_CONFIG && classification.action === "update") classification.requiresBackup = true;
     files.push({
       file,
       path,
@@ -594,5 +597,11 @@ export function targetLabel(target: TargetName): string {
     windsurf: "Windsurf",
     cline: "Cline",
     copilot: "GitHub Copilot",
+    antigravity: "Google Antigravity",
+    aider: "Aider",
+    roo: "Roo Code",
+    continue: "Continue",
+    zed: "Zed AI",
+    amazonq: "Amazon Q Developer",
   }[target];
 }

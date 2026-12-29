@@ -47,7 +47,7 @@ describe("init presets", () => {
     const result = await runInit({ ...workspace, yes: false, preset: "minimal" });
     expect(result.rulesWritten).toEqual(["cline.md"]);
     expect(result.skillsWritten).toEqual([]);
-    expect(result.sync?.files).toHaveLength(6);
+    expect(result.sync?.files).toHaveLength(TARGETS.length + 1);
     expect(await readFixture(root, ".mcp.json")).toBe(json);
     expect(await readFixture(root, ".claude/commands/check.md")).toBe("Original.");
     expect(await pathExists(join(root, ".cursor/mcp.json"))).toBe(false);
@@ -62,7 +62,7 @@ describe("init presets", () => {
     const yaml: unknown = parse(await readFixture(root, workflow));
     expect(yaml).toMatchObject({
       permissions: { contents: "read" },
-      jobs: { doctor: { steps: expect.arrayContaining([{ uses: "hidsp/dot-agents@v1.2.0" }]) } },
+      jobs: { doctor: { steps: expect.arrayContaining([{ uses: "hidsp/dot-agents@v1.3.0" }]) } },
     });
     await addMcpServer({ root, command: "node", name: "test" });
     await runSync(workspace);

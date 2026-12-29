@@ -5,6 +5,20 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0] - 2026-12-29
+
+### Added
+
+- Sync, import and audit rules for Google Antigravity, Aider, Roo Code, Continue, Zed AI and Amazon Q Developer. New projects offer 12 targets. Existing manifests retain their original target selection.
+- Generate Antigravity workflows and Roo commands, JSON MCP settings for both, and Continue MCP YAML. Merge Aider's `read` list without replacing unrelated settings.
+- Select a preset and agents during interactive init, or repeat `--target` to script a selection. All four completion scripts include the new target names.
+- Inspect terminal cards, a tree of generated files and backups, and typo suggestions. Request JSON from `status`, `diff` and `doctor`. JSON diff output hides config contents.
+
+### Changed
+
+- The composite Action and generated workflows target v1.3.0. If npm publication is pending, the Action builds the tagged source.
+- Profiles introduced in v1.2.0 support all 12 agents. The v1.2.0 release remains unchanged.
+
 ## [1.2.0] - 2026-12-29
 
 ### Added

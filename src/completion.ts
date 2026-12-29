@@ -1,3 +1,4 @@
+import { TARGETS } from "./core/schema.js";
 import { PRESETS } from "./core/presets.js";
 
 export const SHELLS = ["bash", "zsh", "fish", "powershell"] as const;
@@ -7,18 +8,19 @@ const common = "--dir --home --help";
 const profiled = "--profile " + common;
 const commands = {
   profile: "list create " + common,
-  init: "--yes --preset " + common,
+  init: "--yes --preset --target " + common,
   sync: "--dry-run --watch " + profiled,
   install: common,
   update: "--frozen " + common,
-  diff: profiled,
-  status: profiled,
-  doctor: "--fix " + profiled,
+  diff: "--json " + profiled,
+  status: "--json " + profiled,
+  doctor: "--fix --json " + profiled,
   add: "mcp --command --args --env --force " + common,
   completion: SHELLS.join(" ") + " --help",
 };
 const root = Object.keys(commands).join(" ") + " --help --version";
 const presets = PRESETS.join(" ");
+const targets = TARGETS.join(" ");
 
 export function completionScript(shell: Shell): string {
   const cases = Object.entries(commands).map(([name, words]) =>
@@ -32,6 +34,7 @@ export function completionScript(shell: Shell): string {
 ${cases}
     esac
     if [[ "\${COMP_WORDS[COMP_CWORD-1]}" == --preset ]]; then choices='${presets}'; fi
+    if [[ "\${COMP_WORDS[COMP_CWORD-1]}" == --target ]]; then choices='${targets}'; fi
   fi
   COMPREPLY=( $(compgen -W "$choices" -- "\${COMP_WORDS[COMP_CWORD]}") )
 }
@@ -45,6 +48,7 @@ _dot_agents() {
 ${cases}
     esac
     if [[ "$words[CURRENT-1]" == --preset ]]; then choices='${presets}'; fi
+    if [[ "$words[CURRENT-1]" == --target ]]; then choices='${targets}'; fi
   fi
   compadd -- \${=choices}
 }
@@ -56,6 +60,7 @@ compdef _dot_agents dot-agents dot-agents-cli`;
         ...Object.entries(commands).map(([name, words]) =>
           `  complete -c $cmd -f -n '__fish_seen_subcommand_from ${name}' -a '${words}'`),
         `  complete -c $cmd -f -n '__fish_seen_subcommand_from init' -l preset -xr -a '${presets}'`,
+        `  complete -c $cmd -f -n '__fish_seen_subcommand_from init' -l target -xr -a '${targets}'`,
         "end",
       ].join("\n");
     case "powershell":
@@ -68,6 +73,7 @@ compdef _dot_agents dot-agents dot-agents-cli`;
 ${Object.entries(commands).map(([name, words]) => `      '${name}' { '${words}' }`).join("\n")}
     }
     if ($tokens[-1].Extent.Text -eq '--preset') { $choices = '${presets}' }
+    if ($tokens[-1].Extent.Text -eq '--target') { $choices = '${targets}' }
   }
   $choices -split ' ' | Where-Object { $_ -and $_.StartsWith($wordToComplete) } | ForEach-Object {
     [System.Management.Automation.CompletionResult]::new($_, $_, 'ParameterValue', $_)

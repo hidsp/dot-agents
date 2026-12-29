@@ -38,7 +38,7 @@ src/
     config.ts       Config load/save and TOML serialization
     profiles.ts     Profile creation, resolution, and additional rules
     scanner.ts      Detection and import of legacy agent configs
-    compiler.ts     Target adapters for all six tools
+    compiler.ts     Target adapters for all 12 agents
     pack-source.ts  GitHub and HTTPS downloads
     pack-lock.ts    Lockfile validation, hashes and MCP templates
     packs.ts        Install, refresh and sync remote packs
@@ -47,6 +47,7 @@ src/
     init.ts         Interactive and --yes initialization
     add-mcp.ts      MCP server registration
   utils/
+    ui.ts           Terminal cards, file trees and JSON diffs
     fs.ts           Atomic writes, backups, unified diffs
     argv.ts         Argument normalization for `add mcp --args`
 tests/              Vitest unit and integration tests

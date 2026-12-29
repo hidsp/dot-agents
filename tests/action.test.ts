@@ -32,5 +32,18 @@ it.skipIf(process.platform === "win32").each([
   const output = execFileSync("bash", ["-ec", shell], {
     encoding: "utf8", env: { DOT_AGENTS_COMMAND: command, DOT_AGENTS_PROFILE: profile },
   });
-  expect(output.trimEnd().split("\n")).toEqual(["--yes", "dot-agents-cli@1.2.0", ...expected]);
+  expect(output.trimEnd().split("\n")).toEqual(["--yes", "dot-agents-cli@1.3.0", ...expected]);
+});
+
+it.skipIf(process.platform === "win32")("builds the selected Action checkout when the npm version is pending", () => {
+  const mock = [
+    'npm() { if [[ "$1" == "view" ]]; then return 1; fi; echo "$1" >&2; }',
+    'node() { printf "%s\\n" "$@"; }',
+    'PATH=""',
+  ].join("\n");
+  const output = execFileSync("bash", ["-ec", mock + "\n" + action.runs.steps[0]!.run], {
+    encoding: "utf8", stdio: "pipe",
+    env: { GITHUB_ACTION_PATH: ".", DOT_AGENTS_COMMAND: "status --json", DOT_AGENTS_PROFILE: "ci" },
+  });
+  expect(output.trim().split("\n")).toEqual(["./dist/cli.js", "status", "--json", "--profile", "ci"]);
 });

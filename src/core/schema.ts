@@ -1,10 +1,14 @@
 import { z } from "zod";
 
 // Existing configs with no explicit targets must keep their original outputs.
-export const MCP_TARGETS = ["claude", "codex", "cursor"] as const;
-export const RULE_TARGETS = ["windsurf", "cline", "copilot"] as const;
+const LEGACY_TARGETS = ["claude", "codex", "cursor"] as const;
+export const MCP_TARGETS = [...LEGACY_TARGETS, "antigravity", "roo", "continue"] as const;
+export type McpTarget = (typeof MCP_TARGETS)[number];
+export const RULE_TARGETS = [
+  "windsurf", "cline", "copilot", "antigravity", "aider", "roo", "continue", "zed", "amazonq",
+] as const;
 export type RuleTarget = (typeof RULE_TARGETS)[number];
-export const TARGETS = [...MCP_TARGETS, ...RULE_TARGETS] as const;
+export const TARGETS = [...LEGACY_TARGETS, ...RULE_TARGETS] as const;
 export type TargetName = (typeof TARGETS)[number];
 
 export const TargetSchema = z.enum(TARGETS);
@@ -161,10 +165,10 @@ export const ConfigSchema = z
     project: z
       .object({
         name: z.string().trim().min(1).optional(),
-        targets: TargetsSchema.default([...MCP_TARGETS]),
+        targets: TargetsSchema.default([...LEGACY_TARGETS]),
       })
       .strict()
-      .default(() => ({ targets: [...MCP_TARGETS] })),
+      .default(() => ({ targets: [...LEGACY_TARGETS] })),
     rules: z
       .object({
         files: z.array(z.string().min(1)).default([]),

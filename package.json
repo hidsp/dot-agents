@@ -1,6 +1,6 @@
 {
   "name": "dot-agents-cli",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "One source of truth for AI coding agent rules, skills, and MCP servers.",
   "repository": {
     "type": "git",
@@ -12,6 +12,15 @@
     "claude-code",
     "codex",
     "cursor",
+    "windsurf",
+    "cline",
+    "github-copilot",
+    "antigravity",
+    "aider",
+    "roo-code",
+    "continue",
+    "zed",
+    "amazon-q",
     "mcp",
     "cli",
     "agents"

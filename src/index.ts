@@ -1,6 +1,7 @@
 export {
   TARGETS,
   RULE_TARGETS,
+  MCP_TARGETS,
   TargetSchema,
   MCP_TRANSPORTS,
   MCP_NAME_PATTERN,
@@ -19,6 +20,7 @@ export {
 export type {
   TargetName,
   RuleTarget,
+  McpTarget,
   McpTransport,
   Manifest,
   McpServer,
@@ -53,6 +55,11 @@ export {
   CODEX_MARKDOWN,
   CURSOR_RULE,
   RULE_PATHS,
+  AIDER_CONFIG,
+  EXTRA_MCP,
+  SKILL_DIRS,
+  compileProjectTarget,
+  mergeAiderConfig,
   CURSOR_MCP,
   CLAUDE_MCP,
   CODEX_CONFIG,

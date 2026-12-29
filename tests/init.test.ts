@@ -4,6 +4,7 @@ import { parse as parseToml } from "smol-toml";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   ConfigError,
+  TARGETS,
   GENERATED_MARKER,
   loadConfig,
   readFileIfExists,
@@ -124,7 +125,7 @@ describe("init", () => {
     expect(result.skillsWritten).toEqual(["review.md"]);
     expect(result.config.project).toEqual({
       name: "fixture-app",
-      targets: ["claude", "codex", "cursor", "windsurf", "cline", "copilot"],
+      targets: [...TARGETS],
     });
     expect(Object.keys(result.config.mcp.servers)).toEqual(["codex-tool", "docs", "github", "global-tool"]);
     expect(result.config.mcp.servers.github).toMatchObject({
@@ -194,7 +195,7 @@ describe("init", () => {
     expect(result.scan.rules).toEqual([]);
     expect(result.rulesWritten).toEqual([]);
     expect(result.skillsWritten).toEqual([]);
-    expect(result.config.project).toEqual({ name: "project", targets: ["claude", "codex", "cursor", "windsurf", "cline", "copilot"] });
+    expect(result.config.project).toEqual({ name: "project", targets: [...TARGETS] });
     expect(result.config.mcp.servers).toEqual({});
     expect(await readdir(join(root, ".agents/rules"))).toEqual([]);
     expect(await readdir(join(root, ".agents/skills"))).toEqual([]);
@@ -236,9 +237,9 @@ describe("init", () => {
     expect(calls[0]?.message).toContain("Select existing rules");
     expect(calls[0]?.optionValues).toHaveLength(scan.rules.length);
     expect(calls[0]?.initialValues).toEqual(scan.rules.map((rule) => rule.id));
-    expect(calls[1]?.message).toContain("Select existing Claude commands");
+    expect(calls[1]?.message).toContain("Select commands and workflows");
     expect(calls[2]?.message).toContain("Select MCP servers");
-    expect(calls[3]?.optionValues).toEqual(["claude", "codex", "cursor", "windsurf", "cline", "copilot"]);
+    expect(calls[3]?.optionValues).toEqual([...TARGETS]);
     expect(calls[4]?.initialValues).toEqual(["true"]);
 
     expect(result.rulesWritten).toEqual(["agents.md"]);

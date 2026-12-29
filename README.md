@@ -1,29 +1,19 @@
 # dot-agents
 
-[![npm version](https://img.shields.io/npm/v/dot-agents-cli.svg)](https://www.npmjs.com/package/dot-agents-cli)
-[![CI](https://github.com/hidsp/dot-agents/actions/workflows/ci.yml/badge.svg)](https://github.com/hidsp/dot-agents/actions/workflows/ci.yml)
-[![license](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
-[![Node.js 20+](https://img.shields.io/badge/node-%3E%3D20-43853d)](https://nodejs.org)
+[![CLI on npm](https://img.shields.io/npm/v/dot-agents-cli?label=CLI)](https://www.npmjs.com/package/dot-agents-cli)
+[![MCP on npm](https://img.shields.io/npm/v/dot-agents-mcp?label=MCP)](https://www.npmjs.com/package/dot-agents-mcp)
+[![CI](https://img.shields.io/github/actions/workflow/status/hidsp/dot-agents/ci.yml?branch=main&label=CI)](https://github.com/hidsp/dot-agents/actions/workflows/ci.yml)
+[![License MIT](https://img.shields.io/badge/license-MIT-2864b0)](LICENSE)
+[![CLI in HOL Registry](https://img.shields.io/badge/HOL_Registry-CLI-1a7f64)](https://hol.org/registry/plugins)
+[![MCP on Glama](https://img.shields.io/badge/Glama-MCP-6750a4)](https://glama.ai/mcp/servers/@hidsp/dot-agents-mcp)
 
-[![HOL Registry listing](https://img.shields.io/badge/HOL_Registry-listed-1a7f64)](https://hol.org/registry/plugins)
-[![Companion MCP server](https://img.shields.io/badge/MCP-companion_server-2864b0)](https://github.com/hidsp/dot-agents-mcp)
-[![MCP server on Glama](https://img.shields.io/badge/Glama-MCP_server-6750a4)](https://glama.ai/mcp/servers/@hidsp/dot-agents-mcp)
-[![Official fullstack starter](https://img.shields.io/badge/Starter-fullstack-2864b0)](https://github.com/hidsp/dot-agents-starter-fullstack)
-[![Official security pack](https://img.shields.io/badge/Pack-security-1a7f64)](https://github.com/hidsp/dot-agents-pack-security)
+**Manage rules, skills and MCP settings for 12 AI coding agents from one `.agents/` directory.**
 
-![dot-agents terminal demo](./assets/demo.svg)
+[![Animated terminal showing the agent picker, sync tree, status and diagnostics](assets/demo.svg)](#quickstart)
 
-**One source of truth for AI coding agent rules, skills, and MCP servers.**
+**Version 1.3.0** adds six adapters, interactive preset and agent selection, a terminal tree and machine-readable reports. Existing manifests keep their targets. [Profiles](#configuration-profiles) let you switch environments without editing the shared settings.
 
-Write your instructions once in `.agents/`. `dot-agents` compiles, validates, and syncs them to Claude Code, OpenAI Codex CLI, Cursor, Windsurf, Cline, and GitHub Copilot in a single command.
-
-**Version 1.2.0** adds [profiles](#configuration-profiles) for work, personal projects, and CI. Each profile can select targets, add rules, and override MCP settings. Existing version 1 TOML files need no migration.
-
-## Ecosystem & Companion Tools
-
-- **[dot-agents-mcp](https://github.com/hidsp/dot-agents-mcp)** is the official MCP server built on the dot-agents TypeScript SDK.
-- Start a project with the [official fullstack starter](https://github.com/hidsp/dot-agents-starter-fullstack) or [install shared rules](#remote-packs) from the [security pack](https://github.com/hidsp/dot-agents-pack-security).
-- Listed in the **[HOL Registry](https://github.com/hashgraph-online/awesome-ai-plugins/blob/main/README.md#tools--integrations)** under Tools & Integrations.
+[Fullstack starter](https://github.com/hidsp/dot-agents-starter-fullstack) / [Security pack](https://github.com/hidsp/dot-agents-pack-security) / [HOL catalog listing](https://github.com/hashgraph-online/awesome-ai-plugins/blob/main/README.md#tools--integrations)
 
 ## The problem
 
@@ -32,41 +22,39 @@ Every AI coding agent wants its own file in its own format. Use two agents and y
 | Without dot-agents | With dot-agents |
 | --- | --- |
 | Rules duplicated in `CLAUDE.md`, `AGENTS.md`, `.cursorrules`, and `.cursor/rules/*.mdc` | Rules live once in `.agents/rules/*.md` and compile to every target |
-| MCP servers configured by hand in `~/.claude.json`, `.cursor/mcp.json`, `~/.codex/config.toml` | MCP servers declared once in `.agents/config.toml` and synced to Claude Code, Codex, and Cursor |
+| MCP servers configured by hand in `~/.claude.json`, `.cursor/mcp.json`, `~/.codex/config.toml` | MCP servers declared once in `.agents/config.toml` and synced to the six MCP-capable adapters |
 | Hand-edited generated files silently drift out of date | `dot-agents doctor` reports drift, missing binaries, and missing env vars |
 | Onboarding a teammate means "copy my dotfiles" | Commit `.agents/`, run `dot-agents sync`, done |
 | Overwriting a teammate's Codex config risks losing their settings | Unrelated settings are preserved, and user-managed files are backed up first |
 
 ## Quickstart
 
-```sh
-npx dot-agents-cli init
-```
-
-`init` scans your workspace and home directory for existing agent configs (`CLAUDE.md`, `AGENTS.md`, `.cursorrules`, `.cursor/rules`, `.cursor/mcp.json`, `.mcp.json`, `.claude/commands`, `~/.claude.json`, `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, `~/.codex/config.toml`, and more), lets you pick what to import, writes `.agents/`, and runs the first sync.
-
-For CI or scripted setup:
+Install the [v1.3.0 release](https://github.com/hidsp/dot-agents/releases/tag/v1.3.0) with Node.js 20 or newer. The release archive works even when the npm version badge still shows a previous version.
 
 ```sh
-npx dot-agents-cli init --yes
-```
-
-For the shorter commands below, install the CLI with `npm install --global dot-agents-cli`. Review imported files, exclude `.agents/.backup/` from Git, and commit only shareable settings.
-
-```sh
-git add .agents && git commit -m "chore: adopt dot-agents"
-dot-agents sync
+npm install --global https://github.com/hidsp/dot-agents/releases/download/v1.3.0/dot-agents-cli-1.3.0.tgz
+dot-agents init
+dot-agents status
 dot-agents doctor
 ```
 
+In a terminal, choose a preset and press Space to toggle agents. Press Enter to confirm. **Custom** lets you review imports from both the project and home directory. Use `init --yes` to import everything without prompts or supply a preset for a project-only setup.
+
+```sh
+# Example for a different, uninitialized project
+dot-agents init --preset team --target claude --target roo --target zed
+```
+
+Review imported rules, commands, MCP settings and generated files. Exclude `.agents/.backup/` from Git. Commit only shareable settings.
+
 ## Initialization presets
 
-Choose one preset in a fresh project. Each runs without prompts, imports project rules, writes a starter rule if needed, selects all six targets, and performs the first sync. Presets skip home directory imports.
+Choose one preset in a fresh project. Each runs without prompts, imports project rules, writes a starter rule if needed, selects all 12 targets unless restricted by `--target`, and performs the first sync. Presets skip home directory imports.
 
 | Command | What it sets up |
 | --- | --- |
 | `dot-agents init --preset minimal` | Rules only. Skills and MCP sync are disabled. |
-| `dot-agents init --preset team` | Shared rules, imported Claude commands or a starter review skill, and a GitHub Actions drift check. MCP sync stays disabled. |
+| `dot-agents init --preset team` | Shared rules, imported commands and workflows or a starter review skill, and a GitHub Actions drift check. MCP sync stays disabled. |
 | `dot-agents init --preset full` | Team setup plus project MCP imports and disabled local and HTTP server examples. Review the examples before enabling them. |
 
 Team and full preserve an existing `.github/workflows/dot-agents.yml`. Commit the generated project outputs so the workflow can compare them with your sources. Full can update managed Codex home settings when active servers are configured. For minimal and team, `[mcp]` has `enabled = false` so existing MCP files stay untouched. Adding a server with `dot-agents add mcp` enables MCP sync.
@@ -78,7 +66,7 @@ To choose a default for new projects, create `~/.config/dot-agents/config.toml` 
 preset = "team"
 ```
 
-An explicit `--preset` wins. Without a local flag or global default, `init` remains interactive and `init --yes` imports all discovered settings, including home settings.
+An explicit `--preset` skips prompts. A global default preselects the interactive choice and applies to `--yes` when no explicit preset is given.
 
 ## Configuration profiles
 
@@ -190,9 +178,21 @@ A regular `update` checks all sources before writing. It removes obsolete, uncha
 dot-agents diff
 ```
 
-This read-only check prints a unified diff from files on disk to the expected output of `sync`. It includes all active rule files, Claude skill commands, project MCP files, and changes to managed entries in `~/.codex/config.toml`. It exits **0** when clean and **1** on drift. `sync --dry-run` previews the same changes without failing on drift. Use `doctor` to check executables and environment references as well.
+This read-only check prints a unified diff from files on disk to the expected output of `sync`. It includes all active rule files, skill commands and workflows, project MCP files, and changes to managed entries in `~/.codex/config.toml`. It exits **0** when clean and **1** on drift. `sync --dry-run` previews the same changes without failing on drift. Use `doctor` to check executables and environment references as well.
 
 Set `NO_COLOR=1` for plain patches in CI. Diffs contain file contents. Keep secrets out of configs and restrict access to logs.
+
+## Terminal and JSON output
+
+Interactive terminals show rounded cards and a sync tree with relative paths, backup locations and counts. Use `NO_COLOR=1` to disable color. Pipes receive plain text without ANSI formatting. For scripts, request a single JSON document.
+
+```sh
+dot-agents status --profile work --json
+dot-agents diff --profile work --json
+dot-agents doctor --profile work --json
+```
+
+`status` returns counts, targets and `synced`. It exits 0 on a successful inspection even with drift. `diff` returns `changed` and `files`, and exits 1 on drift. JSON patches include Markdown text. Configuration changes have `redacted: true` and `diff: null` to keep credentials and home settings out of logs. `doctor` returns `healthy`, `issues`, `checked` and optional repair results. Unresolved issues exit 1. Protect logs containing project instructions.
 
 ## Shell completion
 
@@ -214,24 +214,25 @@ dot-agents completion fish > ~/.config/fish/completions/dot-agents.fish
 dot-agents completion powershell | Out-String | Invoke-Expression
 ```
 
-Try typing `dot-agents init --preset ` and pressing Tab. The command prints a native script to standard output and leaves shell profiles unchanged.
+Try typing `dot-agents init --target ` or `dot-agents init --preset ` and pressing Tab. The command prints a native script to standard output and leaves shell profiles unchanged.
 
 ## What gets generated
 
 By default, generated rule files include `AUTO-GENERATED BY dot-agents. DO NOT EDIT DIRECTLY`. Edit `.agents/` instead and re-run `dot-agents sync`.
 
-| Target | Files | Notes |
-| --- | --- | --- |
-| Claude Code | `CLAUDE.md`, `.mcp.json`, `.claude/commands/<skill>.md` | Project-scoped MCP config; each skill becomes a slash command |
-| OpenAI Codex CLI | `AGENTS.md`, `~/.codex/config.toml` | Only the `mcp_servers` entries managed by dot-agents are merged; your other keys and servers are preserved |
-| Cursor | `.cursor/rules/dot-agents.mdc`, `.cursor/mcp.json` | Rule file uses `alwaysApply: true` frontmatter |
-| Windsurf | `.windsurfrules` | Project rules |
-| Cline | `.clinerules` | Project rules in a single file |
-| GitHub Copilot | `.github/copilot-instructions.md` | Repository instructions |
+The [target matrix](#dot-agents-ecosystem) lists all 12 rule paths. `init` imports existing Markdown and skips generated rules and skills. Existing configurations retain their target lists. With no `project.targets`, sync still uses Claude Code, OpenAI Codex CLI and Cursor.
 
-`init` imports existing rules from all six tools and skips files with the generated header. New projects select all six targets by default. Existing configurations keep their selected targets. If you omit `project.targets`, sync still uses Claude Code, Codex, and Cursor. To add a tool, edit the target list below and run `dot-agents sync --dry-run`.
+| Target | Additional managed files |
+| --- | --- |
+| Claude Code | `.mcp.json` and `.claude/commands/<skill>.md` |
+| OpenAI Codex CLI | Managed servers in `~/.codex/config.toml` |
+| Cursor | `.cursor/mcp.json` |
+| Google Antigravity | `.agent/mcp_config.json` and `.agent/workflows/<skill>.md` |
+| Aider | `.aider.conf.yml` adds `CONVENTIONS.md` to `read` while preserving other paths and settings |
+| Roo Code | `.roo/mcp.json` and `.roo/commands/<skill>.md` |
+| Continue | `.continue/mcpServers/dot-agents.yaml` |
 
-MCP server targets are limited to `claude`, `codex`, and `cursor`.
+Limit individual servers to `claude`, `codex`, `cursor`, `antigravity`, `roo` or `continue` using `targets`. Shared Aider and Codex files are preserved during orphan cleanup. Review generated configurations before allowing agents to launch commands.
 
 ### Safety
 
@@ -247,16 +248,16 @@ MCP server targets are limited to `claude`, `codex`, and `cursor`.
 | --- | --- |
 | `dot-agents completion <shell>` | Print completions for Bash, Zsh, Fish, or PowerShell |
 | `dot-agents init --preset <name>` | Initialize a minimal, team, or full project without prompts |
-| `dot-agents init [--yes]` | Scan for existing agent configs and create `.agents/` interactively (or import everything with `--yes`) |
+| `dot-agents init [--yes] [--target <agent>]...` | Choose a preset and targets interactively, or import with `--yes` |
 | `dot-agents profile create <name>` | Add a profile section and its Markdown directory |
 | `dot-agents profile list` | Show configured profiles, targets, and extra rule counts |
 | `dot-agents install <source>` | Install a GitHub or HTTPS pack, lock it, and sync |
 | `dot-agents update [--frozen]` | Refresh all packs or verify locked revisions, then sync |
-| `dot-agents diff [--profile <name>]` | Show a read-only unified diff and exit 1 on drift |
+| `dot-agents diff [--profile <name>] [--json]` | Show a read-only unified diff and exit 1 on drift |
 | `dot-agents sync [--dry-run] [--watch] [--profile <name>]` | Compile `.agents/` into all configured targets |
-| `dot-agents status [--profile <name>]` | Show sync health for each configured target, active rule and skill counts, and configured and enabled MCP server counts |
-| `dot-agents doctor [--profile <name>]` | Audit generated files, MCP executables on `PATH`, referenced environment variables, and drift. Exits 1 when issues are found |
-| `dot-agents doctor --fix [--profile <name>]` | Recreate missing source directories, sync configured outputs, remove unchanged files from removed targets, then repeat diagnostics |
+| `dot-agents status [--profile <name>] [--json]` | Show sync health for each configured target, active rule and skill counts, and configured and enabled MCP server counts |
+| `dot-agents doctor [--profile <name>] [--json]` | Audit generated files, MCP executables on `PATH`, referenced environment variables, and drift. Exits 1 when issues are found |
+| `dot-agents doctor --fix [--profile <name>] [--json]` | Recreate missing source directories, sync configured outputs, remove unchanged files from removed targets, then repeat diagnostics |
 | `dot-agents add mcp <name> --command <cmd> [--args <args...>] [--env KEY=VALUE]... [--force]` | Register an MCP server in `.agents/config.toml` and sync immediately |
 | `dot-agents --version` | Print the version |
 
@@ -311,13 +312,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - uses: hidsp/dot-agents@v1.2.0
+      - uses: hidsp/dot-agents@v1.3.0
 ```
 
-The Action runs `npx --yes dot-agents-cli@1.2.0 doctor` by default. To fail on drift and print the patch without checking MCP executables or environment variables, set the command to `diff`. The optional `profile` input selects a profile for `sync`, `status`, `diff`, or `doctor`. Omit it for the base configuration. Commit the outputs for the profile CI checks. For a monorepo, point `working-directory` at the subproject.
+The Action runs `npx --yes dot-agents-cli@1.3.0 doctor` by default. When that npm version is unavailable it builds the tagged checkout with its lockfile and runs the same command. To fail on drift and print the patch without checking MCP executables or environment variables, set the command to `diff`. The optional `profile` input selects a profile for `sync`, `status`, `diff`, or `doctor`. Omit it for the base configuration. Commit the outputs for the profile CI checks. For a monorepo, point `working-directory` at the subproject.
 
 ```yaml
-- uses: hidsp/dot-agents@v1.2.0
+- uses: hidsp/dot-agents@v1.3.0
   with:
     command: diff
     profile: ci
@@ -333,7 +334,7 @@ version = 1
 
 [project]
 name = "my-app"
-targets = ["claude", "codex", "cursor", "windsurf", "cline", "copilot"]
+targets = ["claude", "codex", "cursor", "windsurf", "cline", "copilot", "antigravity", "aider", "roo", "continue", "zed", "amazonq"]
 
 [rules]
 files = ["00-overview.md", "10-style.md"]
@@ -361,7 +362,7 @@ args = ["mcp-server-time"]
 targets = ["claude", "cursor"]
 ```
 
-Rules are plain Markdown files listed in `rules.files`, compiled in order. Skills are Markdown files in `.agents/skills/`; each becomes a Claude Code slash command in `.claude/commands/`. If a skill has YAML frontmatter with a `description`, it is used as the command description; otherwise one is derived from the body.
+Rules are plain Markdown files listed in `rules.files`, compiled in order. Skills are Markdown files in `.agents/skills/`; they become Claude Code and Roo Code commands and Google Antigravity workflows. If a skill has YAML frontmatter with a `description`, it is used as the command description; otherwise one is derived from the body.
 
 MCP servers support `stdio` (default: `command`, `args`, `env`, `cwd`) and `http` / `sse` (`url`, `headers`) transports. Set `enabled = false` to keep a server in the manifest without syncing it.
 
@@ -401,34 +402,17 @@ flowchart LR
     MANIFEST[".agents/.manifest.json"]
   end
 
-  subgraph Targets["Generated outputs"]
-    CLAUDE["CLAUDE.md\n.mcp.json\n.claude/commands/*.md"]
-    CODEX["AGENTS.md\n~/.codex/config.toml"]
-    CURSOR[".cursor/rules/dot-agents.mdc\n.cursor/mcp.json"]
-    WINDSURF[".windsurfrules"]
-    CLINE[".clinerules"]
-    COPILOT[".github/copilot-instructions.md"]
-  end
-
-  DOCTOR["doctor.ts\nDrift, PATH, env checks"]
-
   CFG --> SCHEMA
-  RULES --> SCHEMA
-  SKILLS --> SCHEMA
-  PROFILES --> PLAN
+  RULES --> COMPILER
+  SKILLS --> COMPILER
+  PROFILES --> COMPILER
   SCHEMA --> COMPILER
   COMPILER --> PLAN
   PLAN <--> MANIFEST
-  PLAN --> CLAUDE
-  PLAN --> CODEX
-  PLAN --> CURSOR
-  CLAUDE --> DOCTOR
-  CODEX --> DOCTOR
-  CURSOR --> DOCTOR
-  PLAN --> WINDSURF --> DOCTOR
-  PLAN --> CLINE --> DOCTOR
-  PLAN --> COPILOT --> DOCTOR
-  CFG --> DOCTOR
+  PLAN --> RULEOUT["12 rule targets"]
+  PLAN --> MCP["6 MCP adapters"]
+  PLAN --> SKILLOUT["3 skill adapters"]
+  PLAN --> CHECK["Status, diff and doctor"]
 ```
 
 ## Programmatic SDK
@@ -501,6 +485,34 @@ const { packs } = await runInstall(context, "github:hidsp/dot-agents/examples/re
 console.log(packs[0]?.revision);
 await runUpdate(context, { frozen: true });
 ```
+
+## dot-agents Ecosystem
+
+| Project | Role |
+| --- | --- |
+| [dot-agents](https://github.com/hidsp/dot-agents) | CLI and TypeScript SDK for rules, skills, profiles and MCP configuration |
+| [dot-agents-mcp](https://github.com/hidsp/dot-agents-mcp) | Companion MCP server for inspection, previews and repairs over stdio |
+| [dot-agents-starter-fullstack](https://github.com/hidsp/dot-agents-starter-fullstack) | Next.js and TypeScript starter with project rules and CI checks |
+| [dot-agents-pack-security](https://github.com/hidsp/dot-agents-pack-security) | Installable security rules, audit skill and disabled scanner template |
+
+**CLI 1.3.0** supports 12 agents. The companion server is **dot-agents-mcp 0.1.0**.
+
+| Agent | Target | Rule file |
+| --- | --- | --- |
+| Claude Code | `claude` | `CLAUDE.md` |
+| OpenAI Codex CLI | `codex` | `AGENTS.md` |
+| Cursor | `cursor` | `.cursor/rules/dot-agents.mdc` |
+| Windsurf | `windsurf` | `.windsurfrules` |
+| Cline | `cline` | `.clinerules` |
+| GitHub Copilot | `copilot` | `.github/copilot-instructions.md` |
+| Google Antigravity | `antigravity` | `.agent/rules/dot-agents.md` |
+| Aider | `aider` | `CONVENTIONS.md` |
+| Roo Code | `roo` | `.roo/rules/dot-agents.md` |
+| Continue | `continue` | `.continue/rules/dot-agents.md` |
+| Zed AI | `zed` | `.rules` |
+| Amazon Q Developer | `amazonq` | `.amazonq/rules/dot-agents.md` |
+
+[CLI commands](https://github.com/hidsp/dot-agents#cli-reference) include `init`, `sync`, `status`, `diff`, `doctor --fix`, `install <source>`, `update`, `profile list`, `profile create <name>`, `add mcp <name> --command <cmd>` and `completion <shell>`. Use `--profile <name>` with `sync`, `status`, `diff` or `doctor`. The last three also support `--json`.
 
 ## Requirements
 

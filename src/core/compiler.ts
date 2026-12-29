@@ -1,7 +1,7 @@
 import { parse as parseToml, stringify as stringifyToml } from "smol-toml";
-import { parse as parseYaml, stringify as stringifyYaml } from "yaml";
+import { isMap, isScalar, isSeq, parseDocument, parse as parseYaml, stringify as stringifyYaml } from "yaml";
 import { generatedComment, toPosixPath } from "../utils/fs.js";
-import type { AgentsConfig, McpServer, RuleTarget, TargetName } from "./schema.js";
+import type { AgentsConfig, McpServer, McpTarget, RuleTarget, TargetName } from "./schema.js";
 
 export const CLAUDE_MARKDOWN = "CLAUDE.md";
 export const CODEX_MARKDOWN = "AGENTS.md";
@@ -14,7 +14,25 @@ export const RULE_PATHS: Record<RuleTarget, string> = {
   windsurf: ".windsurfrules",
   cline: ".clinerules",
   copilot: ".github/copilot-instructions.md",
+  antigravity: ".agent/rules/dot-agents.md",
+  aider: "CONVENTIONS.md",
+  roo: ".roo/rules/dot-agents.md",
+  continue: ".continue/rules/dot-agents.md",
+  zed: ".rules",
+  amazonq: ".amazonq/rules/dot-agents.md",
 };
+
+export const SKILL_DIRS = {
+  claude: ".claude/commands",
+  antigravity: ".agent/workflows",
+  roo: ".roo/commands",
+} as const;
+export const AIDER_CONFIG = ".aider.conf.yml";
+export const EXTRA_MCP = {
+  antigravity: ".agent/mcp_config.json",
+  roo: ".roo/mcp.json",
+  continue: ".continue/mcpServers/dot-agents.yaml",
+} as const;
 
 export const CURSOR_FRONTMATTER = [
   "---",
@@ -23,7 +41,7 @@ export const CURSOR_FRONTMATTER = [
   "---",
 ].join("\n");
 
-export type CompiledFileKind = "markdown" | "mdc" | "json" | "toml";
+export type CompiledFileKind = "markdown" | "mdc" | "json" | "toml" | "yaml";
 
 export interface CompiledFile {
   target: TargetName;
@@ -118,7 +136,7 @@ function projectFile(
   };
 }
 
-function selectServers(config: AgentsConfig, target: Exclude<TargetName, RuleTarget>): Array<[string, McpServer]> {
+function selectServers(config: AgentsConfig, target: McpTarget): Array<[string, McpServer]> {
   return Object.entries(config.mcp.servers)
     .filter(([, server]) => server.enabled && (server.targets === undefined || server.targets.includes(target)))
     .sort(([left], [right]) => left.localeCompare(right));
@@ -289,7 +307,7 @@ function deriveDescription(body: string, name: string): string {
   return `Run the ${name} skill`;
 }
 
-function compileSkillCommand(input: CompileInput, skill: LoadedSkill): CompiledFile {
+function compileSkillCommand(input: CompileInput, skill: LoadedSkill, target: keyof typeof SKILL_DIRS): CompiledFile {
   const { attributes, body } = parseSkillDocument(skill.content);
   const frontmatter: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(attributes)) {
@@ -313,11 +331,67 @@ function compileSkillCommand(input: CompileInput, skill: LoadedSkill): CompiledF
   if (body !== "") {
     parts.push(body);
   }
-  return projectFile("claude", `.claude/commands/${skill.name}.md`, "markdown", `${parts.join("\n\n")}\n`);
+  return projectFile(target, `${SKILL_DIRS[target]}/${skill.name}.md`, "markdown", `${parts.join("\n\n")}\n`);
 }
 
 export function compileProjectRule(input: CompileInput, target: RuleTarget): CompiledFile {
   return projectFile(target, RULE_PATHS[target], "markdown", composeRulesDocument(input));
+}
+
+// Aider owns the rest of this document. Keep unrelated options and existing read entries.
+export function mergeAiderConfig(existing: string | null): string {
+  const document = parseDocument(existing ?? "");
+  if (document.errors.length || (document.contents !== null && !isMap(document.contents))) {
+    throw new CompileError("Cannot merge .aider.conf.yml. Expected a valid YAML mapping.");
+  }
+  const node = document.get("read");
+  const read: unknown = isSeq(node) ? node.items.map((item) => isScalar(item) ? item.value : item) : node;
+  const values: unknown[] = read === undefined ? [] : Array.isArray(read) ? read : [read];
+  if (!values.every((value) => typeof value === "string")) {
+    throw new CompileError("Aider read must be a path or a list of paths.");
+  }
+  if (existing !== null && values.includes(RULE_PATHS.aider)) return existing;
+  document.set("read", [...values, RULE_PATHS.aider]);
+  return document.toString({ lineWidth: 0 });
+}
+
+function extraMcp(input: CompileInput, target: keyof typeof EXTRA_MCP): CompiledFile {
+  const entries = selectServers(input.config, target);
+  if (target === "continue") {
+    const mcpServers = entries.map(([name, server]) => ({
+      name, ...cursorServer(name, server),
+      type: server.transport === "http" ? "streamable-http" : server.transport,
+    }));
+    const content = stringifyYaml({ name: "dot-agents", version: "1.3.0", schema: "v1", mcpServers });
+    return projectFile(target, EXTRA_MCP[target], "yaml", content);
+  }
+  const mcpServers = Object.fromEntries(entries.map(([name, server]) => {
+    const spec = cursorServer(name, server);
+    if (target === "roo") {
+      spec.type = server.transport === "http" ? "streamable-http" : server.transport;
+    } else if (server.transport === "http") {
+      spec.serverUrl = spec.url;
+      delete spec.url;
+    }
+    return [name, spec];
+  }));
+  return projectFile(target, EXTRA_MCP[target], "json", JSON.stringify({ mcpServers }, null, 2) + "\n");
+}
+
+export function compileProjectTarget(
+  input: CompileInput, target: RuleTarget, aiderConfig: string | null = null,
+): CompiledFile[] {
+  const files = [compileProjectRule(input, target)];
+  if (target === "aider") {
+    files.push(projectFile(target, AIDER_CONFIG, "yaml", mergeAiderConfig(aiderConfig)));
+  }
+  if ((target === "antigravity" || target === "roo") && input.config.skills.enabled) {
+    for (const skill of input.skills) files.push(compileSkillCommand(input, skill, target));
+  }
+  if ((target === "antigravity" || target === "roo" || target === "continue") && input.config.mcp.enabled !== false) {
+    files.push(extraMcp(input, target));
+  }
+  return files;
 }
 
 export function compileClaude(input: CompileInput): CompiledFile[] {
@@ -331,7 +405,7 @@ export function compileClaude(input: CompileInput): CompiledFile[] {
   if (input.config.skills.enabled) {
     const skills = [...input.skills].sort((left, right) => left.name.localeCompare(right.name));
     for (const skill of skills) {
-      files.push(compileSkillCommand(input, skill));
+      files.push(compileSkillCommand(input, skill, "claude"));
     }
   }
   return files;

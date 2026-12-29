@@ -4,7 +4,7 @@ import { getManifestPath, pathExists, runInit, runStatus, runSync } from "../src
 import { buildProgram } from "../src/program.js";
 import { createWorkspace, readFixture, writeAgentsConfig, writeFixture } from "./helpers.js";
 
-it("displays six targets and distinguishes drift without changing outputs or the manifest", async ({ onTestFinished }) => {
+it("displays twelve targets and distinguishes drift without changing outputs or the manifest", async ({ onTestFinished }) => {
   const workspace = await createWorkspace();
   onTestFinished(workspace.cleanup);
   const { root, homeDir } = workspace;

@@ -2,7 +2,7 @@ import { lstat, mkdir, unlink } from "node:fs/promises";
 import { join } from "node:path";
 import { isErrnoException, readFileIfExists, sha256 } from "../utils/fs.js";
 import {
-  CLAUDE_MARKDOWN, CLAUDE_MCP, CODEX_MARKDOWN, CURSOR_MCP, CURSOR_RULE, RULE_PATHS,
+  CLAUDE_MARKDOWN, CLAUDE_MCP, CODEX_MARKDOWN, CURSOR_MCP, CURSOR_RULE, EXTRA_MCP, RULE_PATHS, SKILL_DIRS,
 } from "./compiler.js";
 import { AGENTS_DIR, RULES_DIR, SKILLS_DIR } from "./config.js";
 import type { TargetName } from "./schema.js";
@@ -17,10 +17,14 @@ export interface DoctorRepairs {
 
 // Manifest keys come from the project. Only accept paths the compiler can produce.
 function isOutput(target: TargetName, key: string): boolean {
+  if (target === "claude" || target === "antigravity" || target === "roo") {
+    const prefix = SKILL_DIRS[target] + "/";
+    if (key.startsWith(prefix) && /^[a-zA-Z0-9][a-zA-Z0-9._-]*\.md$/.test(key.slice(prefix.length))) return true;
+  }
+  if ((target === "roo" || target === "antigravity" || target === "continue") && key === EXTRA_MCP[target]) return true;
   switch (target) {
     case "claude":
-      return key === CLAUDE_MARKDOWN || key === CLAUDE_MCP ||
-        /^\.claude\/commands\/[a-zA-Z0-9][a-zA-Z0-9._-]*\.md$/.test(key);
+      return key === CLAUDE_MARKDOWN || key === CLAUDE_MCP;
     case "codex":
       return key === CODEX_MARKDOWN;
     case "cursor":

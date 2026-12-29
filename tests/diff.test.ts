@@ -1,7 +1,7 @@
 import { rm, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { stripVTControlCharacters } from "node:util";
-import pc from "picocolors";
+import { pc } from "../src/utils/ui.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { generateUnifiedDiff, pathExists, runSync, TARGETS } from "../src/index.js";
 import { buildProgram } from "../src/program.js";
@@ -40,12 +40,15 @@ describe("dot-agents diff", () => {
     expect((await stat(path)).mtimeMs).toBe(before.mtimeMs);
   });
 
-  it("prints creation hunks for all six targets, MCP outputs and skill commands without writing", async () => {
+  it("prints creation hunks for all twelve targets, MCP outputs and skill commands without writing", async () => {
     const output = stripVTControlCharacters(await diff());
     expect(process.exitCode).toBe(1);
     const names = ["CLAUDE.md", "AGENTS.md", ".cursor/rules/dot-agents.mdc", ".windsurfrules",
       ".clinerules", ".github/copilot-instructions.md", ".mcp.json", ".cursor/mcp.json",
-      "~/.codex/config.toml", ".claude/commands/check.md"];
+      "~/.codex/config.toml", ".claude/commands/check.md", ".agent/rules/dot-agents.md",
+      ".agent/workflows/check.md", ".agent/mcp_config.json", "CONVENTIONS.md", ".aider.conf.yml",
+      ".roo/rules/dot-agents.md", ".roo/commands/check.md", ".roo/mcp.json", ".continue/rules/dot-agents.md",
+      ".continue/mcpServers/dot-agents.yaml", ".rules", ".amazonq/rules/dot-agents.md"];
     for (const name of names) {
       expect(output).toContain(`--- a/${name}\n+++ b/${name}\n@@ -0,0 +1,`);
       const path = name.startsWith("~/") ? join(workspace.homeDir, name.slice(2)) : join(root, name);

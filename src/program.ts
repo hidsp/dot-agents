@@ -1,18 +1,16 @@
-import { readFileSync } from "node:fs";
-import { isAbsolute, relative } from "node:path";
 import process from "node:process";
 import {
   cancel,
   confirm,
-  intro,
+  select,
   isCancel,
   log,
   multiselect,
   note,
-  outro,
 } from "@clack/prompts";
 import { Command, Option } from "commander";
-import pc from "picocolors";
+import { TARGETS, type TargetName } from "./core/schema.js";
+import { card, diffJson, pc, printDiff, printSyncResult, readVersion, tty } from "./utils/ui.js";
 import { addMcpServer } from "./core/add-mcp.js";
 import { completionScript, SHELLS, type Shell } from "./completion.js";
 import { PRESETS, type Preset } from "./core/presets.js";
@@ -34,32 +32,25 @@ import {
   runSync,
   watchWorkspace,
   type ProjectContext,
-  type SyncResult,
 } from "./core/sync.js";
 import { normalizeAddMcpArgv } from "./utils/argv.js";
-import {
-  colorizeDiff,
-  generateUnifiedDiff,
-  toPosixPath,
-} from "./utils/fs.js";
-
-function readVersion(): string {
-  try {
-    const raw = readFileSync(new URL("../package.json", import.meta.url), "utf8");
-    const parsed: unknown = JSON.parse(raw);
-    if (typeof parsed === "object" && parsed !== null && "version" in parsed) {
-      const version = (parsed as { version?: unknown }).version;
-      if (typeof version === "string") {
-        return version;
-      }
-    }
-  } catch {
-    return "0.0.0";
-  }
-  return "0.0.0";
-}
 
 const clackPrompter: InitPrompter = {
+  async selectPreset(initial) {
+    const choice = await select<Preset | "custom">({
+      message: "Choose a setup",
+      initialValue: initial ?? "team",
+      options: [
+        { value: "minimal", label: "Minimal", hint: "Project rules" },
+        { value: "team", label: "Team", hint: "Rules, skills and CI" },
+        { value: "full", label: "Full", hint: "Team plus MCP servers" },
+        { value: "custom", label: "Custom", hint: "Choose imports from the project and home" },
+      ],
+    });
+    if (isCancel(choice)) throw new InitCancelledError();
+    return choice;
+  },
+
   async multiselect(params) {
     const result = await multiselect<string>({
       message: params.message,
@@ -89,15 +80,7 @@ const clackPrompter: InitPrompter = {
   },
 };
 
-function displayBackupPath(root: string, backupPath: string): string {
-  const rel = relative(root, backupPath);
-  if (rel !== "" && !rel.startsWith("..") && !isAbsolute(rel)) {
-    return toPosixPath(rel);
-  }
-  return toPosixPath(backupPath);
-}
-
-function printPacks(result: PackResult, root: string): void {
+function printPacks(result: PackResult): void {
   if (!result.sync) {
     console.log("No remote packs installed.");
     return;
@@ -109,52 +92,7 @@ function printPacks(result: PackResult, root: string): void {
       console.log(pc.yellow("Review new templates in .agents/config.toml before enabling them."));
     }
   }
-  printSyncResult(result.sync, root);
-}
-
-function printDiff(file: SyncResult["files"][number]): void {
-  const diff = generateUnifiedDiff(file.file.displayPath, file.previousContent ?? "", file.file.content);
-  console.log(colorizeDiff(diff).replace(/\n$/, ""));
-}
-
-function printSyncResult(result: SyncResult, root: string): void {
-  const changed = result.files.filter((file) => file.action !== "unchanged");
-
-  if (result.dryRun) {
-    if (changed.length === 0) {
-      console.log(`${pc.green("ok")} Dry run: no changes. Everything is already in sync.`);
-      return;
-    }
-    for (const file of changed) {
-      const verb = file.action === "create" ? pc.green("create") : pc.yellow("update");
-      console.log(`\n${verb} ${pc.bold(file.file.displayPath)} ${pc.dim(`(${file.reason})`)}`);
-      printDiff(file);
-    }
-    console.log(
-      `\n${pc.cyan("dry-run")} ${changed.length} file(s) would change. No files were written.`,
-    );
-    return;
-  }
-
-  for (const file of changed) {
-    console.log(
-      `${pc.green("+")} ${file.action === "create" ? "create" : "update"}  ${file.file.displayPath}`,
-    );
-    if (file.backupPath !== null) {
-      console.log(`  ${pc.dim("backup")}  ${displayBackupPath(root, file.backupPath)}`);
-    }
-  }
-
-  if (changed.length === 0) {
-    console.log(
-      `${pc.green("ok")} Everything is already in sync (${result.files.length} file(s) checked).`,
-    );
-    return;
-  }
-  const unchanged = result.files.length - changed.length;
-  console.log(
-    `${pc.green("ok")} Synced ${changed.length} file(s); ${unchanged} unchanged; ${result.backups.length} backup(s) in .agents/.backup/.`,
-  );
+  printSyncResult(result.sync);
 }
 
 function printScanSummary(scan: ScanResult): void {
@@ -189,23 +127,17 @@ function printScanSummary(scan: ScanResult): void {
   }
 }
 
-function printInitResult(result: InitResult, context: ProjectContext): void {
-  const serverCount = Object.keys(result.config.mcp.servers).length;
-  console.log(
-    `${pc.green("+")} Created .agents/config.toml with ${result.rulesWritten.length} rule(s), ${result.skillsWritten.length} skill(s), and ${serverCount} MCP server(s).`,
-  );
-  console.log(
-    `${pc.dim("targets")} ${result.config.project.targets.join(", ")}`,
-  );
-  if (result.sync === null) {
-    console.log(`${pc.yellow("!")} Sync skipped. Run "dot-agents sync" when you are ready.`);
-    return;
+function printInitResult(result: InitResult): void {
+  if (result.sync) {
+    printSyncResult(result.sync, "Initialized");
+  } else {
+    console.log(card("Initialized", ".agents/config.toml"));
+    console.log(pc.yellow("!") + ' Sync skipped. Run "dot-agents sync" when you are ready.');
   }
-  printSyncResult(result.sync, context.root);
 }
 
 function printStatus(report: StatusReport, profile?: string): void {
-  console.log(pc.bold("dot-agents") + pc.dim("  /  project status"));
+  console.log(card("Status", `${report.targets.length} agents`));
   if (profile) console.log("Profile: " + pc.cyan(profile));
   console.log(`Rules: ${report.rules}   Skills: ${report.skills}   MCP servers: ${report.servers} (${report.enabledServers} enabled)\n`);
   console.log(pc.bold("Target              Sync health"));
@@ -220,6 +152,7 @@ function printStatus(report: StatusReport, profile?: string): void {
 }
 
 function printDoctorReport(report: DoctorReport): void {
+  console.log(card("Doctor", `${report.checked.files} files  ${report.checked.servers} MCP  ${report.issues.length} issues`));
   if (report.repairs) {
     const { synced, created, removed, preserved } = report.repairs;
     console.log(pc.cyan(`Synced ${synced} file(s), created ${created.length} directory entries.`));
@@ -267,9 +200,11 @@ interface DirectoryOptions {
 interface InitActionOptions extends DirectoryOptions {
   yes?: boolean;
   preset?: Preset;
+  target?: TargetName[];
 }
 
 interface ProfileOptions extends DirectoryOptions {
+  json?: boolean;
   profile?: string;
 }
 
@@ -298,7 +233,7 @@ async function watchProject(context: ProjectContext): Promise<void> {
         return;
       }
       console.log(`${stamp} ${pc.cyan("sync")}`);
-      printSyncResult(result, context.root);
+      printSyncResult(result);
     },
   });
 
@@ -329,6 +264,9 @@ export function buildProgram(): Command {
   const program = new Command();
 
   program
+    .configureOutput({
+      outputError: (message, write) => write(message.replace(/\(Did you mean ([\w-]+)\?\)/, 'Did you mean "$1"?')),
+    })
     .name("dot-agents")
     .description("One source of truth for AI coding agent rules, skills, and MCP servers.")
     .version(readVersion(), "-v, --version", "Print the version")
@@ -366,6 +304,12 @@ export function buildProgram(): Command {
   addDirectoryOptions(
     program
       .command("init")
+      .addOption(new Option("--target <agent>", "Select a target (repeatable)").choices(TARGETS)
+        .argParser((value: string, previous: TargetName[] = []) => {
+          const target = TARGETS.find((name) => name === value);
+          if (!target) throw new ConfigError("Unknown target. Choose from " + TARGETS.join(", "));
+          return [...previous, target];
+        }))
       .addOption(new Option("--preset <name>", "Initialize without prompts").choices(PRESETS))
       .description("Scan existing agent configs and create a unified .agents/ directory")
       .option("--yes", "Import every discovered config without prompting"),
@@ -376,27 +320,26 @@ export function buildProgram(): Command {
     )
     .action(async (options: InitActionOptions) => {
       const context = resolveContext({ dir: options.dir, home: options.home });
-      intro(pc.bgCyan(pc.black(" dot-agents ")));
+      const interactive = tty && process.stdin.isTTY && !options.yes && !options.preset;
+      if (interactive) console.log(card("Init", "Choose a preset and agents"));
       const result = await runInit({
         root: context.root,
         homeDir: context.homeDir,
         yes: options.yes === true,
         preset: options.preset,
-        prompter: process.stdin.isTTY ? clackPrompter : undefined,
-        onScan: printScanSummary,
+        targets: options.target,
+        prompter: interactive ? clackPrompter : undefined,
+        onScan: interactive ? printScanSummary : undefined,
       });
-      printInitResult(result, context);
-      outro(
-        result.sync === null
-          ? "Initialized .agents/. Run dot-agents sync to generate target files."
-          : "Initialized and synced. Run dot-agents doctor to verify the setup.",
-      );
+      if (!interactive) for (const warning of result.scan.warnings) console.error(warning);
+      printInitResult(result);
     });
 
   const profile = program.command("profile").description("Manage named configuration profiles");
   addDirectoryOptions(profile.command("list").description("List profiles, targets, and extra rule counts"))
     .action(async (options: DirectoryOptions) => {
       const profiles = await listProfiles(resolveContext(options).root);
+      if (tty) console.log(card("Profiles", profiles.length + " configured"));
       if (!profiles.length) console.log('No profiles configured. Run "dot-agents profile create <name>".');
       for (const item of profiles) {
         console.log(`${pc.cyan(item.name)}  ${item.targets.join(", ")}  (+${item.extraRules} ${item.extraRules === 1 ? "rule" : "rules"})`);
@@ -405,6 +348,7 @@ export function buildProgram(): Command {
   addDirectoryOptions(profile.command("create <name>").description("Create a profile and its rule directory"))
     .action(async (name: string, options: DirectoryOptions) => {
       await createProfile(resolveContext(options).root, name);
+      if (tty) console.log(card("Profile created", name));
       console.log(`${pc.green("+")} Created [profiles.${name}] and .agents/profiles/${name}/`);
     });
 
@@ -435,7 +379,7 @@ export function buildProgram(): Command {
         return;
       }
       const result = await runSync(context, { dryRun: options.dryRun === true });
-      printSyncResult(result, context.root);
+      printSyncResult(result);
     });
 
   addDirectoryOptions(
@@ -443,7 +387,7 @@ export function buildProgram(): Command {
       .description("Install a pack from github:owner/repo[/path] or a direct HTTPS URL and sync"),
   ).action(async (source: string, options: DirectoryOptions) => {
     const context = resolveContext(options);
-    printPacks(await runInstall(context, source), context.root);
+    printPacks(await runInstall(context, source));
   });
 
   addDirectoryOptions(
@@ -452,13 +396,18 @@ export function buildProgram(): Command {
       .option("--frozen", "Restore the recorded revisions and verify hashes without changing the lockfile"),
   ).action(async (options: DirectoryOptions & { frozen?: boolean }) => {
     const context = resolveContext(options);
-    printPacks(await runUpdate(context, { frozen: options.frozen }), context.root);
+    printPacks(await runUpdate(context, { frozen: options.frozen }));
   });
 
   addProfileOptions(
-    program.command("diff").description("Print unified diffs without writing files. Exit 1 on drift"),
+    program.command("diff").option("--json", "Write one JSON document for automation").description("Print unified diffs without writing files. Exit 1 on drift"),
   ).action(async (options: ProfileOptions) => {
     const result = await runSync(resolveContext(options), { dryRun: true });
+    if (options.json) {
+      console.log(JSON.stringify(diffJson(result)));
+      if (result.changed) process.exitCode = 1;
+      return;
+    }
     if (result.changed === 0) {
       console.log(pc.green("ok") + " Everything is in sync.");
       return;
@@ -470,14 +419,17 @@ export function buildProgram(): Command {
   });
 
   addProfileOptions(
-    program.command("status").description("Show configured targets, source counts, and sync health"),
+    program.command("status").option("--json", "Write one JSON document for automation").description("Show configured targets, source counts, and sync health"),
   ).action(async (options: ProfileOptions) => {
-    printStatus(await runStatus(resolveContext(options)), options.profile);
+    const report = await runStatus(resolveContext(options));
+    if (options.json) {
+      console.log(JSON.stringify({ ...report, profile: options.profile ?? null, synced: report.targets.every((item) => item.synced) }));
+    } else printStatus(report, options.profile);
   });
 
   addProfileOptions(
     program
-      .command("doctor")
+      .command("doctor").option("--json", "Write one JSON document for automation")
       .option("--fix", "Repair drift, restore source directories, and remove unchanged orphan outputs")
       .description("Audit generated configs, MCP executables, environment variables, and drift"),
   )
@@ -489,7 +441,9 @@ export function buildProgram(): Command {
         fix: options.fix,
         env: process.env,
       });
-      printDoctorReport(report);
+      if (options.json) {
+        console.log(JSON.stringify({ ...report, profile: options.profile ?? null, healthy: !report.issues.length }));
+      } else printDoctorReport(report);
       if (report.issues.length > 0) {
         process.exitCode = 1;
       }
@@ -540,7 +494,7 @@ export function buildProgram(): Command {
         `${pc.green("+")} ${result.replaced ? "Updated" : "Added"} MCP server ${pc.bold(name)} in .agents/config.toml`,
       );
       const syncResult = await runSync(context);
-      printSyncResult(syncResult, context.root);
+      printSyncResult(syncResult);
     });
 
   return program;
@@ -562,6 +516,9 @@ export async function main(): Promise<void> {
   try {
     await program.parseAsync(normalizeAddMcpArgv(process.argv));
   } catch (error) {
-    handleError(error);
+    if (process.argv.includes("--json") && ["status", "doctor", "diff"].includes(process.argv[2] ?? "")) {
+      console.log(JSON.stringify({ error: "Cannot inspect this workspace. Check the configuration and profile name." }));
+      process.exitCode = 1;
+    } else handleError(error);
   }
 }

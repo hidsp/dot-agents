@@ -1,7 +1,8 @@
 import { readdir } from "node:fs/promises";
-import { basename, extname, join, relative, resolve } from "node:path";
+import { basename, dirname, extname, join, relative, resolve } from "node:path";
 import { parse as parseToml } from "smol-toml";
-import { RULE_PATHS } from "./compiler.js";
+import { parse as parseYaml } from "yaml";
+import { EXTRA_MCP, RULE_PATHS, SKILL_DIRS } from "./compiler.js";
 import {
   isErrnoException,
   isGeneratedContent,
@@ -19,8 +20,8 @@ import {
 
 export type ScanScope = "project" | "global";
 export type RuleKind = "agents" | "claude" | "cursorrules" | "cursor-rule" | RuleTarget;
-export type SkillKind = "claude-command";
-export type McpSourceFormat = "json" | "codex-toml";
+export type SkillKind = "claude-command" | "antigravity-workflow" | "roo-command";
+export type McpSourceFormat = "json" | "codex-toml" | "continue-yaml";
 
 export interface ScannedRule {
   id: string;
@@ -80,7 +81,7 @@ export interface ScanOptions {
   homeDir: string;
 }
 
-type JsonMcpFormat = "claude-json" | "cursor-json";
+type JsonMcpFormat = "claude-json" | "cursor-json" | "roo" | "antigravity" | "continue";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -180,13 +181,14 @@ async function listFilesRecursive(directory: string, extensions: ReadonlySet<str
   return files;
 }
 
-function normalizeJsonServer(entry: unknown, _format: JsonMcpFormat): McpServer | null {
+function normalizeJsonServer(entry: unknown, format: JsonMcpFormat): McpServer | null {
   if (!isRecord(entry)) {
     return null;
   }
 
   const command = typeof entry.command === "string" && entry.command.trim() !== "" ? entry.command : undefined;
-  const url = typeof entry.url === "string" && entry.url.trim() !== "" ? entry.url : undefined;
+  const endpoint = entry.url ?? entry.serverUrl;
+  const url = typeof endpoint === "string" && endpoint.trim() !== "" ? endpoint : undefined;
   const rawType = typeof entry.type === "string" ? entry.type.toLowerCase() : "";
   let candidate: Record<string, unknown>;
 
@@ -204,7 +206,8 @@ function normalizeJsonServer(entry: unknown, _format: JsonMcpFormat): McpServer 
       candidate.cwd = entry.cwd;
     }
   } else if (url !== undefined) {
-    candidate = { transport: rawType === "sse" ? "sse" : "http", url };
+    const sse = rawType === "sse" || (format === "antigravity" && !entry.serverUrl && !rawType);
+    candidate = { transport: sse ? "sse" : "http", url };
     const headers = stringRecord(entry.headers);
     if (Object.keys(headers).length > 0) {
       candidate.headers = headers;
@@ -213,6 +216,7 @@ function normalizeJsonServer(entry: unknown, _format: JsonMcpFormat): McpServer 
     return null;
   }
 
+  if (entry.disabled === true || entry.enabled === false) candidate.enabled = false;
   const parsed = McpServerSchema.safeParse(candidate);
   return parsed.success ? parsed.data : null;
 }
@@ -323,7 +327,7 @@ export async function scanWorkspace(options: ScanOptions): Promise<ScanResult> {
     });
   }
 
-  async function addSkill(absPath: string, scope: ScanScope, baseName: string): Promise<void> {
+  async function addSkill(absPath: string, scope: ScanScope, baseName: string, kind: SkillKind): Promise<void> {
     const key = resolve(absPath);
     if (seenSkills.has(key)) {
       return;
@@ -345,7 +349,7 @@ export async function scanWorkspace(options: ScanOptions): Promise<ScanResult> {
       sourcePath: absPath,
       displayPath: displayFor(absPath, scope, root, homeDir),
       scope,
-      kind: "claude-command",
+      kind,
       suggestedName: claimName(scopedBase, usedSkillNames),
       content: `${content}\n`,
     });
@@ -496,19 +500,20 @@ export async function scanWorkspace(options: ScanOptions): Promise<ScanResult> {
     directory: string,
     scope: ScanScope,
     prefix: string,
+    kind: RuleKind = "cursor-rule",
   ): Promise<void> {
     const files = await listFilesRecursive(directory, new Set([".mdc", ".md"]));
     for (const file of files) {
       const withoutExtension = toPosixPath(relative(directory, file)).replace(/\.(mdc|md)$/i, "");
-      await addRule(file, scope, "cursor-rule", `${prefix}${withoutExtension}`);
+      await addRule(file, scope, kind, `${prefix}${withoutExtension}`);
     }
   }
 
-  async function scanCommandsDirectory(directory: string, scope: ScanScope): Promise<void> {
+  async function scanCommandsDirectory(directory: string, scope: ScanScope, kind: SkillKind = "claude-command"): Promise<void> {
     const files = await listFilesRecursive(directory, new Set([".md"]));
     for (const file of files) {
       const withoutExtension = toPosixPath(relative(directory, file)).replace(/\.md$/i, "");
-      await addSkill(file, scope, withoutExtension);
+      await addSkill(file, scope, withoutExtension, kind);
     }
   }
 
@@ -520,11 +525,47 @@ export async function scanWorkspace(options: ScanOptions): Promise<ScanResult> {
   for (const target of RULE_TARGETS) {
     await addRule(join(root, RULE_PATHS[target]), "project", target, target);
   }
-  await scanCommandsDirectory(join(root, ".claude", "commands"), "project");
+  for (const target of ["antigravity", "roo", "continue", "amazonq"] as const) {
+    await scanRuleDirectory(join(root, dirname(RULE_PATHS[target])), "project", target + "-", target);
+  }
+  await scanCommandsDirectory(join(root, SKILL_DIRS.claude), "project");
+  await scanCommandsDirectory(join(root, SKILL_DIRS.antigravity), "project", "antigravity-workflow");
+  await scanCommandsDirectory(join(root, SKILL_DIRS.roo), "project", "roo-command");
 
   // Workspace MCP configurations.
   await scanJsonMcp(join(root, ".mcp.json"), "project", ".mcp.json", "claude-json");
   await scanJsonMcp(join(root, ".cursor", "mcp.json"), "project", ".cursor/mcp.json", "cursor-json");
+
+  for (const target of ["antigravity", "roo"] as const) {
+    await scanJsonMcp(join(root, EXTRA_MCP[target]), "project", EXTRA_MCP[target], target);
+  }
+  const continueDir = join(root, ".continue", "mcpServers");
+  for (const file of await listFilesRecursive(continueDir, new Set([".yaml", ".yml"]))) {
+    const label = displayFor(file, "project", root, homeDir);
+    const text = await readFileIfExists(file);
+    if (!text) continue;
+    let document: unknown;
+    try {
+      document = parseYaml(text, { maxAliasCount: 20 });
+    } catch {
+      result.warnings.push(`Skipped ${label}: invalid YAML.`);
+      continue;
+    }
+    if (!isRecord(document) || !Array.isArray(document.mcpServers)) {
+      result.warnings.push(`Skipped ${label}: expected an mcpServers list.`);
+      continue;
+    }
+    const entries: Array<{ name: string; server: McpServer }> = [];
+    for (const item of document.mcpServers) {
+      const server = normalizeJsonServer(item, "continue");
+      if (isRecord(item) && typeof item.name === "string" && MCP_NAME_PATTERN.test(item.name) && server) {
+        entries.push({ name: item.name, server });
+      } else {
+        result.warnings.push(`Skipped invalid MCP server in ${label}.`);
+      }
+    }
+    registerMcpSource(file, "project", label, "continue-yaml", entries);
+  }
 
   // Global rules and commands.
   if (options.projectOnly) return result;
