@@ -380,7 +380,7 @@ function extraMcp(input: CompileInput, target: keyof typeof EXTRA_MCP): Compiled
       name, ...cursorServer(name, server),
       type: server.transport === "http" ? "streamable-http" : server.transport,
     }));
-    const content = stringifyYaml({ name: "dot-agents", version: "1.4.0", schema: "v1", mcpServers });
+    const content = stringifyYaml({ name: "dot-agents", version: "1.4.1", schema: "v1", mcpServers });
     return projectFile(target, EXTRA_MCP[target], "yaml", content);
   }
   const mcpServers = Object.fromEntries(entries.map(([name, server]) => {

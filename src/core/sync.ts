@@ -437,7 +437,7 @@ export interface WatchOptions extends ProjectContext {
 }
 
 export interface WatchHandle {
-  close(): void;
+  close(): Promise<void>;
 }
 
 function isIgnoredWatchEvent(filename: string): boolean {
@@ -493,6 +493,7 @@ export async function watchWorkspace(options: WatchOptions): Promise<WatchHandle
   let timer: NodeJS.Timeout | null = null;
   let closed = false;
   let running = false;
+  let activeSync: Promise<SyncResult> | undefined;
   let pending = false;
 
   async function runOnce(): Promise<void> {
@@ -505,7 +506,8 @@ export async function watchWorkspace(options: WatchOptions): Promise<WatchHandle
     }
     running = true;
     try {
-      const result = await runSync(context);
+      activeSync = runSync(context);
+      const result = await activeSync;
       if (!closed) {
         await options.onSync(result);
       }
@@ -514,6 +516,7 @@ export async function watchWorkspace(options: WatchOptions): Promise<WatchHandle
         await options.onSync(null, error);
       }
     } finally {
+      activeSync = undefined;
       running = false;
       if (pending && !closed) {
         pending = false;
@@ -540,6 +543,7 @@ export async function watchWorkspace(options: WatchOptions): Promise<WatchHandle
       return;
     }
     const directories = await collectWatchDirectories(agentsDir);
+    if (closed) return;
     for (const [directory, watcher] of watchers) {
       if (!directories.includes(directory)) {
         watcher.close();
@@ -574,7 +578,7 @@ export async function watchWorkspace(options: WatchOptions): Promise<WatchHandle
   await runOnce();
 
   return {
-    close(): void {
+    async close(): Promise<void> {
       closed = true;
       if (timer !== null) {
         clearTimeout(timer);
@@ -584,6 +588,7 @@ export async function watchWorkspace(options: WatchOptions): Promise<WatchHandle
         watcher.close();
       }
       watchers.clear();
+      await activeSync?.catch(() => undefined);
     },
   };
 }

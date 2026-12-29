@@ -5,6 +5,14 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.1] - 2026-12-29
+
+- Wait for local MCP child-process termination before returning, including on Windows.
+- Wait for in-flight watcher writes on shutdown and prevent watcher recreation after closure.
+- Expand CI coverage to Linux, macOS and Windows with Node 20, 22 and 24.
+- Restrict CI credentials, clarify pending npm publication, and add release/compatibility documentation.
+- Keep existing release downloads pinned until the patch is released.
+
 ## [1.4.0] - 2026-12-29
 
 ### Added

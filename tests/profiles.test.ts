@@ -312,7 +312,7 @@ describe("profile CLI and SDK", () => {
       await vi.waitFor(async () => expect(await readFile(output, "utf8")).toContain("Second."));
       expect(await readFile(file, "utf8")).toBe("Second.");
     } finally {
-      watch.close();
+      await watch.close();
     }
   });
 

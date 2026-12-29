@@ -214,10 +214,9 @@ async function watchProject(context: ProjectContext): Promise<void> {
 
   await new Promise<void>((resolvePromise) => {
     const stop = (): void => {
-      handle.close();
       process.off("SIGINT", stop);
       process.off("SIGTERM", stop);
-      resolvePromise();
+      void handle.close().then(resolvePromise);
     };
     process.on("SIGINT", stop);
     process.on("SIGTERM", stop);
