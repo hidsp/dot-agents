@@ -15,6 +15,12 @@
 
 [Fullstack starter](https://github.com/hidsp/dot-agents-starter-fullstack) / [Security pack](https://github.com/hidsp/dot-agents-pack-security) / [HOL catalog listing](https://github.com/hashgraph-online/awesome-ai-plugins/blob/main/README.md#tools--integrations)
 
+## Documentation
+
+- [Quickstart](#quickstart) · [MCP configuration](#manage-mcp-servers) · [Skills](#translate-a-skill) · [Profiles](#configuration-profiles)
+- [Remote packs](#remote-packs) · [Safety](#safety) · [CLI reference](#cli-reference) · [GitHub Action](#ci--github-action) · [SDK](#programmatic-sdk)
+- [Release and ecosystem compatibility](docs/releases.md)
+
 ## The problem
 
 Every AI coding agent wants its own file in its own format. Use two agents and you maintain two copies of the same rules. Use four and the copies drift, MCP servers get registered in one tool but not another, and nobody remembers which `CLAUDE.md` is current.

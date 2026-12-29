@@ -86,7 +86,8 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           if [[ -z "$NODE_AUTH_TOKEN" ]]; then
-            echo "::notice::NPM_TOKEN is not configured. npm publication is pending."
+            echo "::warning::NPM_TOKEN is not configured. npm publication is pending."
+            echo "### npm publication pending — configure NPM_TOKEN and rerun the publish job." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" \
