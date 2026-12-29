@@ -59,11 +59,11 @@ it("returns JSON diffs for rules, masks config contents and preserves exit codes
 });
 
 it("renders balanced terminal cards and simplifies redirected output", () => {
-  const lines = stripVTControlCharacters(card("Status", "12 agents", "1.3.0", true)).split("\n");
-  expect(lines[0]).toContain("\u256d\u2500 dot-agents v1.3.0");
+  const lines = stripVTControlCharacters(card("Status", "12 agents", "1.4.0", true)).split("\n");
+  expect(lines[0]).toContain("\u256d\u2500 dot-agents v1.4.0");
   expect(lines[2]).toContain("\u256f");
   expect(new Set(lines.map((line) => line.length)).size).toBe(1);
-  expect(card("Status", "12 agents", "1.3.0", false)).toBe("Status  12 agents");
+  expect(card("Status", "12 agents", "1.4.0", false)).toBe("Status  12 agents");
 });
 
 it("respects NO_COLOR even when other tools request color", async () => {

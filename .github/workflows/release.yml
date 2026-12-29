@@ -7,10 +7,9 @@ on:
 
 permissions:
   contents: read
-  id-token: write
 
 jobs:
-  publish:
+  package:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -40,7 +39,56 @@ jobs:
 
       - run: npm run build
 
-      - name: Publish to npm
-        run: npm publish --access public --provenance
+      - name: Pack the tested CLI
+        run: npm pack
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dot-agents-cli-${{ github.ref_name }}
+          path: dot-agents-cli-*.tgz
+          if-no-files-found: error
+
+  draft:
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Create a draft with the tested package
         env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          archive="dot-agents-cli-${GITHUB_REF_NAME#v}.tgz"
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            --name "dot-agents-cli-$GITHUB_REF_NAME"
+          test -s "$archive"
+          sha256sum "$archive"
+          gh release create "$GITHUB_REF_NAME" "$archive" --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --draft --title "$GITHUB_REF_NAME" --generate-notes
+
+  publish:
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - name: Publish the same archive when npm credentials are configured
+        env:
+          GH_TOKEN: ${{ github.token }}
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [[ -z "$NODE_AUTH_TOKEN" ]]; then
+            echo "::notice::NPM_TOKEN is not configured. npm publication is pending."
+            exit 0
+          fi
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            --name "dot-agents-cli-$GITHUB_REF_NAME"
+          npm publish "dot-agents-cli-${GITHUB_REF_NAME#v}.tgz" --access public --provenance

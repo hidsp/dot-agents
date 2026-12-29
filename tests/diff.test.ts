@@ -45,7 +45,7 @@ describe("dot-agents diff", () => {
     expect(process.exitCode).toBe(1);
     const names = ["CLAUDE.md", "AGENTS.md", ".cursor/rules/dot-agents.mdc", ".windsurfrules",
       ".clinerules", ".github/copilot-instructions.md", ".mcp.json", ".cursor/mcp.json",
-      "~/.codex/config.toml", ".claude/commands/check.md", ".agent/rules/dot-agents.md",
+      "~/.codex/config.toml", ".claude/commands/check.md", ".cursor/rules/skill-check.mdc", ".agent/rules/dot-agents.md",
       ".agent/workflows/check.md", ".agent/mcp_config.json", "CONVENTIONS.md", ".aider.conf.yml",
       ".roo/rules/dot-agents.md", ".roo/commands/check.md", ".roo/mcp.json", ".continue/rules/dot-agents.md",
       ".continue/mcpServers/dot-agents.yaml", ".rules", ".amazonq/rules/dot-agents.md"];

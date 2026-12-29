@@ -38,7 +38,7 @@ export function parseEnvAssignments(values: readonly string[]): Record<string, s
   return env;
 }
 
-export async function addMcpServer(options: AddMcpOptions): Promise<AddMcpResult> {
+export function prepareMcpServer(config: AgentsConfig, options: AddMcpOptions) {
   if (!MCP_NAME_PATTERN.test(options.name)) {
     throw new ConfigError(
       'Invalid MCP server name. Use letters, digits, dots, dashes, or underscores, starting with a letter or digit.',
@@ -48,8 +48,7 @@ export async function addMcpServer(options: AddMcpOptions): Promise<AddMcpResult
     throw new ConfigError("MCP server command cannot be empty.");
   }
 
-  const loaded = await loadConfig(options.root);
-  const exists = Object.prototype.hasOwnProperty.call(loaded.config.mcp.servers, options.name);
+  const exists = Object.prototype.hasOwnProperty.call(config.mcp.servers, options.name);
   if (exists && !options.force) {
     throw new ConfigError(
       `MCP server "${options.name}" already exists in .agents/config.toml. Use --force to replace it.`,
@@ -63,7 +62,7 @@ export async function addMcpServer(options: AddMcpOptions): Promise<AddMcpResult
     env: parseEnvAssignments(options.env ?? []),
   });
 
-  const merged = { ...loaded.config.mcp.servers, [options.name]: server };
+  const merged = { ...config.mcp.servers, [options.name]: server };
   const sortedServers: AgentsConfig["mcp"]["servers"] = {};
   for (const name of Object.keys(merged).sort((left, right) => left.localeCompare(right))) {
     const entry = merged[name];
@@ -73,9 +72,14 @@ export async function addMcpServer(options: AddMcpOptions): Promise<AddMcpResult
   }
 
   const nextConfig: AgentsConfig = {
-    ...loaded.config,
+    ...config,
     mcp: { servers: sortedServers },
   };
-  const configPath = await saveConfig(options.root, nextConfig);
-  return { config: nextConfig, configPath, replaced: exists };
+  return { config: nextConfig, replaced: exists };
+}
+
+export async function addMcpServer(options: AddMcpOptions): Promise<AddMcpResult> {
+  const { config } = await loadConfig(options.root);
+  const next = prepareMcpServer(config, options);
+  return { ...next, configPath: await saveConfig(options.root, next.config) };
 }

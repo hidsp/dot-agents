@@ -307,31 +307,49 @@ function deriveDescription(body: string, name: string): string {
   return `Run the ${name} skill`;
 }
 
-function compileSkillCommand(input: CompileInput, skill: LoadedSkill, target: keyof typeof SKILL_DIRS): CompiledFile {
+type SkillTarget = keyof typeof SKILL_DIRS | "cursor";
+
+export function skillOutputPath(target: SkillTarget, name: string): string {
+  return target === "cursor" ? `.cursor/rules/skill-${name}.mdc` : `${SKILL_DIRS[target]}/${name}.md`;
+}
+
+function textList(value: unknown, separator: string): string {
+  if (typeof value === "string") return value.trim();
+  if (!Array.isArray(value)) return "";
+  return value.filter((item): item is string => typeof item === "string")
+    .map(item => item.trim()).filter(Boolean).join(separator);
+}
+
+function compileSkillCommand(input: CompileInput, skill: LoadedSkill, target: SkillTarget): CompiledFile {
   const { attributes, body } = parseSkillDocument(skill.content);
-  const frontmatter: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(attributes)) {
-    if (key !== "name") {
-      frontmatter[key] = value;
+  const description = textList(attributes.description, " ") || deriveDescription(body, skill.name);
+  const hint = textList(attributes["argument-hint"], " ") || textList(attributes.arguments, " ");
+  const frontmatter: Record<string, unknown> = { description };
+  if (target === "cursor") {
+    const globs = textList(attributes.globs, ", ");
+    if (globs) frontmatter.globs = globs;
+    // A missing flag must not silently inject a skill into every conversation.
+    frontmatter.alwaysApply = attributes.alwaysApply === true;
+  } else if (target === "claude" || target === "roo") {
+    if (hint) frontmatter["argument-hint"] = hint;
+    if (target === "claude") {
+      // Preserve Claude-specific fields from imported slash commands.
+      for (const [key, value] of Object.entries(attributes)) {
+        if (!["name", "description", "arguments", "argument-hint", "globs", "alwaysApply", "__proto__"].includes(key)) {
+          frontmatter[key] = value;
+        }
+      }
     }
-  }
-  if (typeof frontmatter.description !== "string" || frontmatter.description.trim() === "") {
-    frontmatter.description = deriveDescription(body, skill.name);
   }
 
   const yaml = stringifyYaml(frontmatter, { lineWidth: 0 }).trimEnd();
-  const parts: string[] = [];
-  if (yaml !== "") {
-    parts.push(`---\n${yaml}\n---`);
-  }
-  if (input.config.sync.header) {
-    parts.push(generatedComment());
-  }
+  const parts = [`---\n${yaml}\n---`];
+  if (input.config.sync.header) parts.push(generatedComment());
   parts.push(`<!-- source: .agents/skills/${toPosixPath(skill.relativePath)} -->`);
-  if (body !== "") {
-    parts.push(body);
-  }
-  return projectFile(target, `${SKILL_DIRS[target]}/${skill.name}.md`, "markdown", `${parts.join("\n\n")}\n`);
+  if (hint && (target === "cursor" || target === "antigravity")) parts.push("Arguments: " + hint);
+  if (body) parts.push(body);
+  return projectFile(target, skillOutputPath(target, skill.name), target === "cursor" ? "mdc" : "markdown",
+    parts.join("\n\n") + "\n");
 }
 
 export function compileProjectRule(input: CompileInput, target: RuleTarget): CompiledFile {
@@ -362,7 +380,7 @@ function extraMcp(input: CompileInput, target: keyof typeof EXTRA_MCP): Compiled
       name, ...cursorServer(name, server),
       type: server.transport === "http" ? "streamable-http" : server.transport,
     }));
-    const content = stringifyYaml({ name: "dot-agents", version: "1.3.0", schema: "v1", mcpServers });
+    const content = stringifyYaml({ name: "dot-agents", version: "1.4.0", schema: "v1", mcpServers });
     return projectFile(target, EXTRA_MCP[target], "yaml", content);
   }
   const mcpServers = Object.fromEntries(entries.map(([name, server]) => {
@@ -422,6 +440,9 @@ export function compileCursor(input: CompileInput): CompiledFile[] {
   ];
   if (input.config.mcp.enabled !== false) {
     files.push(projectFile("cursor", CURSOR_MCP, "json", buildJsonMcpConfig(input.config, "cursor")));
+  }
+  if (input.config.skills.enabled) {
+    for (const skill of input.skills) files.push(compileSkillCommand(input, skill, "cursor"));
   }
   return files;
 }

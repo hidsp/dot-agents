@@ -46,6 +46,7 @@ src/
     doctor.ts       Drift, PATH, and environment diagnostics
     init.ts         Interactive and --yes initialization
     add-mcp.ts      MCP server registration
+    mcp*.ts         Presets, edits, probes and JSON-RPC transports
   utils/
     ui.ts           Terminal cards, file trees and JSON diffs
     fs.ts           Atomic writes, backups, unified diffs
@@ -78,5 +79,5 @@ Use Conventional Commits: `feat:`, `fix:`, `docs:`, `test:`, `ci:`, `chore:`, `r
 ## Releasing
 
 1. Update `version` in `package.json` and add an entry to `CHANGELOG.md`.
-2. Commit, then tag: `git tag v0.1.0 && git push origin v0.1.0`.
-3. The release workflow verifies the tag matches `package.json`, runs all checks, and publishes to npm using the `NPM_TOKEN` repository secret.
+2. Run typecheck, lint, tests and build. Push the release commit and its matching version tag.
+3. The tag workflow verifies the package and creates a draft GitHub release with the tested tarball. Compare its digest with an independent build before publishing the draft. The npm job publishes the same tarball when `NPM_TOKEN` is configured.

@@ -102,7 +102,7 @@ async function pickTargets(prompter: InitPrompter): Promise<TargetName[]> {
     options: [
       { value: "claude", label: targetLabel("claude"), hint: "CLAUDE.md, .mcp.json, .claude/commands/*.md" },
       { value: "codex", label: targetLabel("codex"), hint: "AGENTS.md, ~/.codex/config.toml" },
-      { value: "cursor", label: targetLabel("cursor"), hint: ".cursor/rules/dot-agents.mdc, .cursor/mcp.json" },
+      { value: "cursor", label: targetLabel("cursor"), hint: ".cursor/rules/*.mdc, .cursor/mcp.json" },
       ...RULE_TARGETS.map((value) => {
         const paths = [RULE_PATHS[value]];
         if (value === "roo" || value === "antigravity") paths.push(SKILL_DIRS[value] + "/*.md");

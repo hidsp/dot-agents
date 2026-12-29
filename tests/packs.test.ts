@@ -178,6 +178,7 @@ describe("remote packs", () => {
   it("updates multiple files and removes only obsolete owned sources and commands", async () => {
     github({ "rules/style.md": "First", "skills/lint.md": "Review", "config.toml": template });
     const old = await runInstall(workspace, repo);
+    expect(await readFixture(root, ".cursor/rules/skill-vendor-lint.mdc")).toContain("Review");
     await writeFixture(root, ".agents/rules/local.md", "Keep this.");
     github({ "rules/style.md": "Second", "rules/new.md": "Added" }, "d".repeat(40));
     const updated = await runUpdate(workspace);
@@ -187,7 +188,7 @@ describe("remote packs", () => {
     expect(await readFixture(root, "CLAUDE.md")).toContain("Keep this.");
     expect(await readFixture(root, ".agents/rules/vendor-new.md")).toBe("Added");
     expect((await loadConfig(root)).config.mcp.servers).toEqual({});
-    for (const path of [".agents/skills/vendor-lint.md", ".claude/commands/vendor-lint.md"]) {
+    for (const path of [".agents/skills/vendor-lint.md", ".claude/commands/vendor-lint.md", ".cursor/rules/skill-vendor-lint.mdc"]) {
       expect(await pathExists(join(root, path))).toBe(false);
     }
     expect((await loadManifest(root)).files[".claude/commands/vendor-lint.md"]).toBeUndefined();

@@ -132,6 +132,8 @@ describe("target compilers", () => {
     expect(files.map((file) => file.displayPath)).toEqual([
       ".cursor/rules/dot-agents.mdc",
       ".cursor/mcp.json",
+      ".cursor/rules/skill-review.mdc",
+      ".cursor/rules/skill-help.mdc",
     ]);
 
     const rule = fileByName(files, ".cursor/rules/dot-agents.mdc").content;

@@ -1,134 +1,101 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="680" viewBox="0 0 1100 680" role="img" aria-labelledby="title description">
-  <title id="title">dot-agents v1.3.0 | One configuration, twelve agents</title>
-  <desc id="description">Choose the full preset and twelve agents. Sync the rule tree, inspect status and run doctor to check 21 generated files.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="652" viewBox="0 0 1080 652" role="img" aria-labelledby="title description">
+  <title id="title">dot-agents v1.4.0 | Install and test the companion MCP server</title>
+  <desc id="description">Add the dot-agents preset, sync six MCP configurations, then run dot-agents mcp test. The server responds with protocol 2025-11-25 and four tools.</desc>
   <defs>
-    <linearGradient id="frame" x2="1" y2="1"><stop stop-color="#21334c"/><stop offset="1" stop-color="#18263c"/></linearGradient>
-    <linearGradient id="terminal" x2="0.85" y2="1"><stop stop-color="#101c2d"/><stop offset="1" stop-color="#0b1322"/></linearGradient>
+    <linearGradient id="frame" x2="1" y2="1"><stop stop-color="#203d52"/><stop offset="1" stop-color="#252548"/></linearGradient>
+    <linearGradient id="shell" x2=".8" y2="1"><stop stop-color="#101e30"/><stop offset="1" stop-color="#0b1220"/></linearGradient>
+    <linearGradient id="line"><stop stop-color="#68e8ce"/><stop offset="1" stop-color="#99adff"/></linearGradient>
   </defs>
   <style>
-    text{font:19px 'DejaVu Sans Mono',monospace;fill:#edf4ff}
-    .strong{font-weight:bold}.muted{fill:#9eb3ce}.teal{fill:#5ce4cf}.gold{fill:#ffc77b}.ok{fill:#85e6ae}
-    .fine{font-size:15px;letter-spacing:1.6px}.path{fill:#b6c8e2;font-size:18px}
-    .row{animation:stage 12s infinite}.step{animation:stage 12s infinite}
-    .first{opacity:0;animation:pick 12s infinite}.last{animation:check 12s infinite}
-    .cursor{animation:blink 1s steps(2) infinite}
-    @keyframes pick{0%,15%{opacity:1}18%,97%{opacity:0}100%{opacity:1}}
-    @keyframes stage{0%,16%,99%,100%{opacity:0}19%,96%{opacity:1}}
-    @keyframes check{0%,64%,99%,100%{opacity:0}67%,96%{opacity:1}}
-    @keyframes blink{50%{opacity:0}}
-    @keyframes row0{0%,18%,99%,100%{opacity:0} 21%,96%{opacity:1}}
-    @keyframes row1{0%,20%,99%,100%{opacity:0} 23%,96%{opacity:1}}
-    @keyframes row2{0%,22%,99%,100%{opacity:0} 25%,96%{opacity:1}}
-    @keyframes row3{0%,24%,99%,100%{opacity:0} 27%,96%{opacity:1}}
-    @keyframes row4{0%,26%,99%,100%{opacity:0} 29%,96%{opacity:1}}
-    @keyframes row5{0%,28%,99%,100%{opacity:0} 31%,96%{opacity:1}}
-    @keyframes row6{0%,30%,99%,100%{opacity:0} 33%,96%{opacity:1}}
-    @keyframes row7{0%,32%,99%,100%{opacity:0} 35%,96%{opacity:1}}
-    @keyframes row8{0%,34%,99%,100%{opacity:0} 37%,96%{opacity:1}}
-    @keyframes row9{0%,36%,99%,100%{opacity:0} 39%,96%{opacity:1}}
-    @keyframes row10{0%,38%,99%,100%{opacity:0} 41%,96%{opacity:1}}
-    @keyframes row11{0%,40%,99%,100%{opacity:0} 43%,96%{opacity:1}}
-    @keyframes status{0%,47%,99%,100%{opacity:0}50%,96%{opacity:1}}
-    @media(prefers-reduced-motion:reduce){.row,.step,.first,.last,.cursor{animation:none!important}}
+    text{font:19px 'DejaVu Sans Mono',monospace;fill:#edf3ff}
+    .strong{font-weight:bold}.meta{font-size:15px;letter-spacing:1.6px;fill:#adc0d6}
+    .muted{fill:#b0c2d8}.teal{fill:#69e6d3}.gold{fill:#ffd285}.ok{fill:#89efb7}
+    .prompt{font-size:22px;font-weight:bold}.file{font-size:18px;fill:#bad1e9}
+    .s0{animation:r0 12s infinite}@keyframes r0{0%,0%,100%{opacity:0}3%,96%{opacity:1}}
+    .s1{animation:r1 12s infinite}@keyframes r1{0%,10%,100%{opacity:0}13%,96%{opacity:1}}
+    .s2{animation:r2 12s infinite}@keyframes r2{0%,15%,100%{opacity:0}18%,96%{opacity:1}}
+    .s3{animation:r3 12s infinite}@keyframes r3{0%,19%,100%{opacity:0}22%,96%{opacity:1}}
+    .s4{animation:r4 12s infinite}@keyframes r4{0%,23%,100%{opacity:0}26%,96%{opacity:1}}
+    .s5{animation:r5 12s infinite}@keyframes r5{0%,27%,100%{opacity:0}30%,96%{opacity:1}}
+    .s6{animation:r6 12s infinite}@keyframes r6{0%,31%,100%{opacity:0}34%,96%{opacity:1}}
+    .s7{animation:r7 12s infinite}@keyframes r7{0%,35%,100%{opacity:0}38%,96%{opacity:1}}
+    .s8{animation:r8 12s infinite}@keyframes r8{0%,41%,100%{opacity:0}44%,96%{opacity:1}}
+    .s9{animation:r9 12s infinite}@keyframes r9{0%,48%,100%{opacity:0}51%,96%{opacity:1}}
+    .s10{animation:r10 12s infinite}@keyframes r10{0%,57%,100%{opacity:0}60%,96%{opacity:1}}
+    .s11{animation:r11 12s infinite}@keyframes r11{0%,65%,100%{opacity:0}68%,96%{opacity:1}}
+    .s12{animation:r12 12s infinite}@keyframes r12{0%,71%,100%{opacity:0}74%,96%{opacity:1}}
+    .progress{transform-origin:42px 620px;animation:advance 12s linear infinite}
+    @keyframes advance{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+    @media(prefers-reduced-motion:reduce){*{animation:none!important}}
   </style>
-  <rect width="1100" height="680" rx="22" fill="url(#frame)"/>
-  <rect x="14" y="14" width="1072" height="652" rx="15" fill="url(#terminal)" stroke="#354d69"/>
+  <rect width="1080" height="652" rx="22" fill="url(#frame)"/>
+  <rect x="14" y="14" width="1052" height="624" rx="14" fill="url(#shell)" stroke="#38506a"/>
   <circle cx="45" cy="43" r="6" fill="#ff9388"/><circle cx="66" cy="43" r="6" fill="#ffd28a"/><circle cx="87" cy="43" r="6" fill="#77dca2"/>
-  <text x="550" y="49" class="muted fine" text-anchor="middle">dot-agents &#183; terminal</text>
-  <path d="M15 70H1085M42 560H1058" stroke="#283b53"/>
-  <text x="46" y="109"><tspan class="teal strong">$</tspan> dot-agents init <tspan class="muted">&#8594; </tspan><tspan class="gold">Full</tspan><tspan class="muted">  /  12 selected</tspan></text>
-  <g class="first">
-    <text x="48" y="177" class="teal strong">Choose a setup</text>
-    <text x="48" y="222" class="muted">&#9675; Minimal     &#9675; Team     <tspan class="gold">&#9679; Full</tspan>     &#9675; Custom</text>
-    <text x="48" y="291" class="teal strong">Select agents to sync</text>
-    <text x="48" y="340"><tspan class="ok">&#9745;</tspan> Claude Code</text>
-    <text x="388" y="340"><tspan class="ok">&#9745;</tspan> OpenAI Codex CLI</text>
-    <text x="728" y="340"><tspan class="ok">&#9745;</tspan> Cursor</text>
-    <text x="48" y="385"><tspan class="ok">&#9745;</tspan> Windsurf</text>
-    <text x="388" y="385"><tspan class="ok">&#9745;</tspan> Cline</text>
-    <text x="728" y="385"><tspan class="ok">&#9745;</tspan> GitHub Copilot</text>
-    <text x="48" y="430"><tspan class="ok">&#9745;</tspan> Google Antigravity</text>
-    <text x="388" y="430"><tspan class="ok">&#9745;</tspan> Aider</text>
-    <text x="728" y="430"><tspan class="ok">&#9745;</tspan> Roo Code</text>
-    <text x="48" y="475"><tspan class="ok">&#9745;</tspan> Continue</text>
-    <text x="388" y="475"><tspan class="ok">&#9745;</tspan> Zed AI</text>
-    <text x="728" y="475"><tspan class="ok">&#9745;</tspan> Amazon Q Developer</text>
-    <text x="48" y="609" class="muted">Space to toggle    Enter to confirm</text>
+  <text x="540" y="49" class="meta" text-anchor="middle">dot-agents &#183; terminal</text>
+  <text x="1031" y="49" class="meta" text-anchor="end">v1.4.0</text>
+  <path d="M15 70H1065" stroke="#283d57"/>
+  <g class="s0">
+    <text x="44" y="112" class="prompt"><tspan class="teal">$</tspan> dot-agents mcp add <tspan class="gold">dot-agents</tspan></text>
   </g>
-  <g class="step">
-    <text x="754" y="109"><tspan class="teal strong">$</tspan> dot-agents sync</text>
-    <rect x="45" y="141" width="1008" height="61" rx="11" stroke="#5ce4cf" stroke-width="1.5" fill="#112735"/>
-    <rect x="64" y="128" width="209" height="23" fill="#101e2f"/>
-    <text x="75" y="147" class="strong teal">dot-agents v1.3.0</text>
-    <text x="74" y="182"><tspan class="strong">Sync</tspan>   &#183;   12 agents     1 rule     1 skill     0 MCP</text>
-    <text x="1022" y="182" text-anchor="end" class="ok">21 files</text>
+  <g class="s1">
+    <rect x="45" y="143" width="984" height="56" rx="10" stroke="#5ce4cf" stroke-width="1.5" fill="#112735"/>
+    <rect x="66" y="130" width="208" height="24" fill="#101e2f"/>
+    <text x="75" y="149" class="strong teal">dot-agents v1.4.0</text>
+    <text x="74" y="180" class="strong">MCP server added<tspan class="muted">  &#183;  </tspan><tspan class="gold">dot-agents</tspan></text>
+    <text x="999" y="179" class="meta" text-anchor="end">STDIO</text>
   </g>
-  <g class="row" style="animation-name:row0" transform="translate(0 236)">
-    <path d="M61 -16V-10Q61 -6 65 -6H86" fill="none" stroke="#486783" stroke-width="1.5"/>
-    <text x="101" y="0" class="strong">Claude Code</text><text x="414" y="0" class="path">CLAUDE.md</text>
-    <text x="928" class="ok">&#10003; synced</text>
+  <g class="s2" transform="translate(0 231)">
+    <path d="M62 -18V-10Q62 -6 66 -6H86" fill="none" stroke="#54718c" stroke-width="1.6"/>
+    <text x="101" class="strong">Claude Code</text>
+    <text x="390" class="ok">update</text><text x="489" class="file">.mcp.json</text>
   </g>
-  <g class="row" style="animation-name:row1" transform="translate(0 263.5)">
-    <path d="M61 -34V-10Q61 -6 65 -6H86" fill="none" stroke="#486783" stroke-width="1.5"/>
-    <text x="101" y="0" class="strong">OpenAI Codex CLI</text><text x="414" y="0" class="path">AGENTS.md</text>
-    <text x="928" class="ok">&#10003; synced</text>
+  <g class="s3" transform="translate(0 260)">
+    <path d="M62 -35V-10Q62 -6 66 -6H86" fill="none" stroke="#54718c" stroke-width="1.6"/>
+    <text x="101" class="strong">OpenAI Codex CLI</text>
+    <text x="390" class="ok">update</text><text x="489" class="file">~/.codex/config.toml</text>
   </g>
-  <g class="row" style="animation-name:row2" transform="translate(0 291)">
-    <path d="M61 -34V-10Q61 -6 65 -6H86" fill="none" stroke="#486783" stroke-width="1.5"/>
-    <text x="101" y="0" class="strong">Cursor</text><text x="414" y="0" class="path">.cursor/rules/dot-agents.mdc</text>
-    <text x="928" class="ok">&#10003; synced</text>
+  <g class="s4" transform="translate(0 289)">
+    <path d="M62 -35V-10Q62 -6 66 -6H86" fill="none" stroke="#54718c" stroke-width="1.6"/>
+    <text x="101" class="strong">Cursor</text>
+    <text x="390" class="ok">update</text><text x="489" class="file">.cursor/mcp.json</text>
   </g>
-  <g class="row" style="animation-name:row3" transform="translate(0 318.5)">
-    <path d="M61 -34V-10Q61 -6 65 -6H86" fill="none" stroke="#486783" stroke-width="1.5"/>
-    <text x="101" y="0" class="strong">Windsurf</text><text x="414" y="0" class="path">.windsurfrules</text>
-    <text x="928" class="ok">&#10003; synced</text>
+  <g class="s5" transform="translate(0 318)">
+    <path d="M62 -35V-10Q62 -6 66 -6H86" fill="none" stroke="#54718c" stroke-width="1.6"/>
+    <text x="101" class="strong">Google Antigravity</text>
+    <text x="390" class="ok">update</text><text x="489" class="file">.agent/mcp_config.json</text>
   </g>
-  <g class="row" style="animation-name:row4" transform="translate(0 346)">
-    <path d="M61 -34V-10Q61 -6 65 -6H86" fill="none" stroke="#486783" stroke-width="1.5"/>
-    <text x="101" y="0" class="strong">Cline</text><text x="414" y="0" class="path">.clinerules</text>
-    <text x="928" class="ok">&#10003; synced</text>
+  <g class="s6" transform="translate(0 347)">
+    <path d="M62 -35V-10Q62 -6 66 -6H86" fill="none" stroke="#54718c" stroke-width="1.6"/>
+    <text x="101" class="strong">Roo Code</text>
+    <text x="390" class="ok">update</text><text x="489" class="file">.roo/mcp.json</text>
   </g>
-  <g class="row" style="animation-name:row5" transform="translate(0 373.5)">
-    <path d="M61 -34V-10Q61 -6 65 -6H86" fill="none" stroke="#486783" stroke-width="1.5"/>
-    <text x="101" y="0" class="strong">GitHub Copilot</text><text x="414" y="0" class="path">.github/copilot-instructions.md</text>
-    <text x="928" class="ok">&#10003; synced</text>
+  <g class="s7" transform="translate(0 376)">
+    <path d="M62 -35V-10Q62 -6 66 -6H86" fill="none" stroke="#54718c" stroke-width="1.6"/>
+    <text x="101" class="strong">Continue</text>
+    <text x="390" class="ok">update</text><text x="489" class="file">.continue/mcpServers/dot-agents.yaml</text>
   </g>
-  <g class="row" style="animation-name:row6" transform="translate(0 401)">
-    <path d="M61 -34V-10Q61 -6 65 -6H86" fill="none" stroke="#486783" stroke-width="1.5"/>
-    <text x="101" y="0" class="strong">Google Antigravity</text><text x="414" y="0" class="path">.agent/rules/dot-agents.md</text>
-    <text x="928" class="ok">&#10003; synced</text>
+  <text x="46" y="413" class="s8"><tspan class="ok strong">ok</tspan> Synced 6 files, 0 backups.</text>
+  <g class="s9">
+    <path d="M45 437H1030" stroke="#33465f"/>
+    <text x="45" y="479" class="prompt"><tspan class="teal">$</tspan> dot-agents mcp test</text>
   </g>
-  <g class="row" style="animation-name:row7" transform="translate(0 428.5)">
-    <path d="M61 -34V-10Q61 -6 65 -6H86" fill="none" stroke="#486783" stroke-width="1.5"/>
-    <text x="101" y="0" class="strong">Aider</text><text x="414" y="0" class="path">CONVENTIONS.md</text>
-    <text x="928" class="ok">&#10003; synced</text>
+  <g class="s10">
+    <rect x="45" y="506" width="351" height="88" rx="10" stroke="#5ce4cf" stroke-width="1.5" fill="#112735"/>
+    <rect x="66" y="493" width="208" height="24" fill="#0d1928"/>
+    <text x="75" y="512" class="teal strong">dot-agents v1.4.0</text>
+    <text x="71" y="558" class="strong">MCP test<tspan class="muted"> &#183; </tspan><tspan class="ok">1 of 1 passed</tspan></text>
   </g>
-  <g class="row" style="animation-name:row8" transform="translate(0 456)">
-    <path d="M61 -34V-10Q61 -6 65 -6H86" fill="none" stroke="#486783" stroke-width="1.5"/>
-    <text x="101" y="0" class="strong">Roo Code</text><text x="414" y="0" class="path">.roo/rules/dot-agents.md</text>
-    <text x="928" class="ok">&#10003; synced</text>
+  <g class="s11">
+    <text x="433" y="532" class="muted">Server</text><text x="589" y="532" class="muted">Status</text>
+    <text x="702" y="532" class="muted">Latency</text><text x="830" y="532" class="muted">Protocol</text>
+    <text x="971" y="532" class="muted">Tools</text>
+    <path d="M432 546H1030" stroke="#354d69"/>
   </g>
-  <g class="row" style="animation-name:row9" transform="translate(0 483.5)">
-    <path d="M61 -34V-10Q61 -6 65 -6H86" fill="none" stroke="#486783" stroke-width="1.5"/>
-    <text x="101" y="0" class="strong">Continue</text><text x="414" y="0" class="path">.continue/rules/dot-agents.md</text>
-    <text x="928" class="ok">&#10003; synced</text>
+  <g class="s12">
+    <text x="433" y="577" class="strong">dot-agents</text><text x="589" y="577" class="ok strong">&#10003; ok</text>
+    <text x="702" y="577">140 ms</text><text x="830" y="577">2025-11-25</text>
+    <text x="991" y="577" class="gold strong">4</text>
   </g>
-  <g class="row" style="animation-name:row10" transform="translate(0 511)">
-    <path d="M61 -34V-10Q61 -6 65 -6H86" fill="none" stroke="#486783" stroke-width="1.5"/>
-    <text x="101" y="0" class="strong">Zed AI</text><text x="414" y="0" class="path">.rules</text>
-    <text x="928" class="ok">&#10003; synced</text>
-  </g>
-  <g class="row" style="animation-name:row11" transform="translate(0 538.5)">
-    <path d="M61 -34V-10Q61 -6 65 -6H86" fill="none" stroke="#486783" stroke-width="1.5"/>
-    <text x="101" y="0" class="strong">Amazon Q Developer</text><text x="414" y="0" class="path">.amazonq/rules/dot-agents.md</text>
-    <text x="928" class="ok">&#10003; synced</text>
-  </g>
-  <g class="step" style="animation-name:status">
-    <text x="46" y="601"><tspan class="teal strong">$</tspan> dot-agents status</text>
-    <text x="414" y="601" class="ok">12 of 12 agents in sync</text>
-  </g>
-  <g class="last">
-    <text x="46" y="639"><tspan class="teal strong">$</tspan> dot-agents doctor</text>
-    <text x="414" y="639" class="ok">All checks passed</text><rect x="625" y="623" width="10" height="19" class="cursor" fill="#5ce4cf"/>
-  </g>
+  <path d="M42 620H1036" stroke="#22344d" stroke-width="3"/>
+  <rect x="42" y="618.5" width="994" height="3" rx="1.5" fill="url(#line)" class="progress"/>
 </svg>

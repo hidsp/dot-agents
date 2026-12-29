@@ -58,6 +58,7 @@ export {
   AIDER_CONFIG,
   EXTRA_MCP,
   SKILL_DIRS,
+  skillOutputPath,
   compileProjectTarget,
   mergeAiderConfig,
   CURSOR_MCP,
@@ -173,3 +174,7 @@ export { runInstall, runUpdate } from "./core/packs.js";
 export type { PackResult } from "./core/packs.js";
 export { LOCK_FILE } from "./core/pack-lock.js";
 export type { LockedPack, PackLock } from "./core/pack-lock.js";
+
+export { getMcpPreset, MCP_PRESETS } from "./core/mcp-presets.js";
+export { activeMcpConfig, editMcpServer, listMcpServers } from "./core/mcp.js";
+export { testMcpServers, type McpTestResult } from "./core/mcp-test.js";

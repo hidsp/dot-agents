@@ -284,7 +284,10 @@ function absolutePathFor(context: ProjectContext, file: CompiledFile): string {
 }
 
 export async function planSync(context: ProjectContext): Promise<SyncPlan> {
-  const { config: base } = await loadConfig(context.root);
+  return planFromConfig(context, (await loadConfig(context.root)).config);
+}
+
+export async function planFromConfig(context: ProjectContext, base: AgentsConfig): Promise<SyncPlan> {
   const config = context.profile === undefined ? base : resolveProfile(base, context.profile);
   const manifest = await loadManifest(context.root);
   const rules = await loadRules(context.root, config);

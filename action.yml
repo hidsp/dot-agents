@@ -27,7 +27,7 @@ runs:
         if [[ -n "$DOT_AGENTS_PROFILE" ]]; then
           args+=("--profile" "$DOT_AGENTS_PROFILE")
         fi
-        if [[ -n "${GITHUB_ACTION_PATH:-}" ]] && ! npm view dot-agents-cli@1.3.0 version --silent --fetch-retries=1 >/dev/null; then
+        if [[ -n "${GITHUB_ACTION_PATH:-}" ]] && ! npm view dot-agents-cli@1.4.0 version --silent --fetch-retries=1 >/dev/null; then
           # A GitHub release can precede npm publication. Build this exact checkout.
           (
             cd "$GITHUB_ACTION_PATH"
@@ -36,5 +36,5 @@ runs:
           ) >&2
           node "$GITHUB_ACTION_PATH/dist/cli.js" "${args[@]}"
         else
-          npx --yes dot-agents-cli@1.3.0 "${args[@]}"
+          npx --yes dot-agents-cli@1.4.0 "${args[@]}"
         fi

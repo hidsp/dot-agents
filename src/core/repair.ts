@@ -28,7 +28,8 @@ function isOutput(target: TargetName, key: string): boolean {
     case "codex":
       return key === CODEX_MARKDOWN;
     case "cursor":
-      return key === CURSOR_RULE || key === CURSOR_MCP;
+      return key === CURSOR_RULE || key === CURSOR_MCP ||
+        /^\.cursor\/rules\/skill-[a-zA-Z0-9][a-zA-Z0-9._-]*\.mdc$/.test(key);
     default:
       return key === RULE_PATHS[target];
   }

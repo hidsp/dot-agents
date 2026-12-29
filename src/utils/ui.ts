@@ -1,17 +1,11 @@
-import { readFileSync } from "node:fs";
+import { readVersion } from "./version.js";
 import { relative } from "node:path";
 import { stripVTControlCharacters } from "node:util";
 import colors from "picocolors";
 import { targetLabel, type SyncResult } from "../core/sync.js";
 import { colorizeDiff, generateUnifiedDiff, toPosixPath } from "./fs.js";
 
-export function readVersion(): string {
-  const pkg: unknown = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8"));
-  if (typeof pkg !== "object" || !pkg || !("version" in pkg) || typeof pkg.version !== "string") {
-    throw new Error("Missing CLI version.");
-  }
-  return pkg.version;
-}
+export { readVersion };
 
 export const tty = Boolean(process.stdout.isTTY && process.env.TERM !== "dumb");
 export const pc = colors.createColors(tty && process.env.NO_COLOR === undefined);

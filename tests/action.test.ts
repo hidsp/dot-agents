@@ -32,7 +32,7 @@ it.skipIf(process.platform === "win32").each([
   const output = execFileSync("bash", ["-ec", shell], {
     encoding: "utf8", env: { DOT_AGENTS_COMMAND: command, DOT_AGENTS_PROFILE: profile },
   });
-  expect(output.trimEnd().split("\n")).toEqual(["--yes", "dot-agents-cli@1.3.0", ...expected]);
+  expect(output.trimEnd().split("\n")).toEqual(["--yes", "dot-agents-cli@1.4.0", ...expected]);
 });
 
 it.skipIf(process.platform === "win32")("builds the selected Action checkout when the npm version is pending", () => {

@@ -2,7 +2,7 @@ import { lstat, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { atomicWriteFile, isErrnoException, readFileIfExists, sha256 } from "../utils/fs.js";
-import { SKILL_DIRS } from "./compiler.js";
+import { SKILL_DIRS, skillOutputPath } from "./compiler.js";
 import { AGENTS_DIR, CONFIG_FILE, ConfigError, loadConfig, serializeConfig } from "./config.js";
 import {
   LOCK_FILE, checkOwners, parseLock, preparePack, serverHash,
@@ -76,8 +76,8 @@ async function stageFiles(
     }
     if (before !== after) changes.push({ path, before, after });
     if (relative.startsWith("skills/") && after === null) {
-      for (const directory of Object.values(SKILL_DIRS)) {
-        removedSkills.push(directory + "/" + relative.slice("skills/".length));
+      for (const target of ["claude", "antigravity", "roo", "cursor"] as const) {
+        removedSkills.push(skillOutputPath(target, relative.slice("skills/".length, -3)));
       }
     }
   }
@@ -133,8 +133,9 @@ async function commitChanges(context: ProjectContext, changes: Change[], removed
       const entry = plan.manifest.files[key];
       if (!entry || entry.scope !== "project") continue;
       const { target } = entry;
-      if (target !== "claude" && target !== "antigravity" && target !== "roo") continue;
-      if (!key.startsWith(SKILL_DIRS[target] + "/")) continue;
+      if (target !== "claude" && target !== "antigravity" && target !== "roo" && target !== "cursor") continue;
+      const prefix = target === "cursor" ? ".cursor/rules/skill-" : SKILL_DIRS[target] + "/";
+      if (!key.startsWith(prefix)) continue;
       const path = await safePath(context.root, key);
       const before = await readFileIfExists(path);
       if (before !== null) {

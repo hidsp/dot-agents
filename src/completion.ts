@@ -1,3 +1,4 @@
+import { MCP_PRESETS } from "./core/mcp-presets.js";
 import { TARGETS } from "./core/schema.js";
 import { PRESETS } from "./core/presets.js";
 
@@ -15,6 +16,7 @@ const commands = {
   diff: "--json " + profiled,
   status: "--json " + profiled,
   doctor: "--fix --json " + profiled,
+  mcp: "list add remove test --presets --timeout --json --command --args --env --force " + profiled + " " + MCP_PRESETS.join(" "),
   add: "mcp --command --args --env --force " + common,
   completion: SHELLS.join(" ") + " --help",
 };

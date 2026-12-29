@@ -11,7 +11,7 @@ import {
 import { Command, Option } from "commander";
 import { TARGETS, type TargetName } from "./core/schema.js";
 import { card, diffJson, pc, printDiff, printSyncResult, readVersion, tty } from "./utils/ui.js";
-import { addMcpServer } from "./core/add-mcp.js";
+import { registerMcpCommands } from "./commands/mcp.js";
 import { completionScript, SHELLS, type Shell } from "./completion.js";
 import { PRESETS, type Preset } from "./core/presets.js";
 import { ConfigError } from "./core/config.js";
@@ -175,23 +175,6 @@ function printDoctorReport(report: DoctorReport): void {
   );
 }
 
-function parseArgsOption(raw: string): string[] {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    throw new ConfigError("Invalid --args value.");
-  }
-  if (!Array.isArray(parsed) || !parsed.every((entry): entry is string => typeof entry === "string")) {
-    throw new ConfigError("Invalid --args value.");
-  }
-  return parsed;
-}
-
-function collectValues(value: string, previous: string[]): string[] {
-  return [...previous, value];
-}
-
 interface DirectoryOptions {
   dir?: string;
   home?: string;
@@ -211,14 +194,6 @@ interface ProfileOptions extends DirectoryOptions {
 interface SyncActionOptions extends ProfileOptions {
   dryRun?: boolean;
   watch?: boolean;
-}
-
-interface AddMcpActionOptions extends DirectoryOptions {
-  command: string;
-  args?: string[];
-  argsJson?: string;
-  env: string[];
-  force?: boolean;
 }
 
 async function watchProject(context: ProjectContext): Promise<void> {
@@ -260,8 +235,9 @@ function addProfileOptions(command: Command): Command {
   return addDirectoryOptions(command).option("--profile <name>", "Use a named configuration profile");
 }
 
-export function buildProgram(): Command {
+export function buildProgram(jsonErrors = false): Command {
   const program = new Command();
+  if (jsonErrors) program.exitOverride().configureOutput({ writeErr: () => {} });
 
   program
     .configureOutput({
@@ -279,7 +255,8 @@ export function buildProgram(): Command {
         "Examples:",
         "  $ dot-agents init",
         "  $ dot-agents init --yes",
-        "  $ dot-agents add mcp github --command npx --args -y @modelcontextprotocol/server-github",
+        "  $ dot-agents mcp add github",
+        "  $ dot-agents mcp test --timeout 10000",
         "  $ dot-agents sync --dry-run",
         "  $ dot-agents sync --watch",
         "  $ dot-agents profile create work",
@@ -449,53 +426,7 @@ export function buildProgram(): Command {
       }
     });
 
-  const add = program
-    .command("add")
-    .description("Add a rule, skill, or MCP server to .agents/");
-
-  addDirectoryOptions(
-    add
-      .command("mcp <name>")
-      .description("Register an MCP server in .agents/config.toml and run sync")
-      .requiredOption("--command <cmd>", "Executable that starts the MCP server")
-      .option("--args <args...>", "Arguments passed to the command (flags such as -y are supported)")
-      .option("--env <KEY=VALUE>", "Environment variable for the server (repeatable)", collectValues, [])
-      .addOption(new Option("--args-json <json>").hideHelp())
-      .option("--force", "Replace an existing MCP server with the same name"),
-  )
-    .addHelpText(
-      "after",
-      [
-        "",
-        "Examples:",
-        "  $ dot-agents add mcp github --command npx --args -y @modelcontextprotocol/server-github",
-        "  $ dot-agents add mcp github --command npx --args -y @modelcontextprotocol/server-github --env GITHUB_TOKEN='${GITHUB_TOKEN}'",
-        "  $ dot-agents add mcp time --command uvx --args mcp-server-time",
-      ].join("\n"),
-    )
-    .action(async (name: string, options: AddMcpActionOptions) => {
-      const context = resolveContext({ dir: options.dir, home: options.home });
-      let args: string[];
-      if (options.argsJson !== undefined) {
-        args = parseArgsOption(options.argsJson);
-      } else {
-        args = [...(options.args ?? [])];
-      }
-
-      const result = await addMcpServer({
-        root: context.root,
-        name,
-        command: options.command,
-        args,
-        env: options.env,
-        force: options.force === true,
-      });
-      console.log(
-        `${pc.green("+")} ${result.replaced ? "Updated" : "Added"} MCP server ${pc.bold(name)} in .agents/config.toml`,
-      );
-      const syncResult = await runSync(context);
-      printSyncResult(syncResult);
-    });
+  registerMcpCommands(program);
 
   return program;
 }
@@ -512,11 +443,18 @@ function handleError(error: unknown): void {
 }
 
 export async function main(): Promise<void> {
-  const program = buildProgram();
+  const mcpJson = process.argv.includes("--json") && ["mcp", "add"].includes(process.argv[2] ?? "") &&
+    !process.argv.some(arg => arg === "--help" || arg === "-h");
+  const program = buildProgram(mcpJson);
   try {
     await program.parseAsync(normalizeAddMcpArgv(process.argv));
   } catch (error) {
-    if (process.argv.includes("--json") && ["status", "doctor", "diff"].includes(process.argv[2] ?? "")) {
+    if (mcpJson) {
+      const message = error instanceof ConfigError && /^(MCP server|Unknown MCP|Timeout must|Edit the dependent|Use --command|Invalid --|Invalid MCP)/.test(error.message)
+        ? error.message : "MCP operation failed. Check the configuration, profile and permissions.";
+      console.log(JSON.stringify({ error: message }));
+      process.exitCode = 1;
+    } else if (process.argv.includes("--json") && ["status", "doctor", "diff"].includes(process.argv[2] ?? "")) {
       console.log(JSON.stringify({ error: "Cannot inspect this workspace. Check the configuration and profile name." }));
       process.exitCode = 1;
     } else handleError(error);

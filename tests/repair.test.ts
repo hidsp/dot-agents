@@ -53,7 +53,7 @@ describe("doctor --fix", () => {
     await rm(join(root, "AGENTS.md"));
     const report = await runDoctor({ ...workspace, fix: true });
     expect(report.repairs?.removed.sort()).toEqual([
-      ".claude/commands/review.md", ".cursor/mcp.json", ".cursor/rules/dot-agents.mdc", ".mcp.json", "CLAUDE.md",
+      ".claude/commands/review.md", ".cursor/mcp.json", ".cursor/rules/dot-agents.mdc", ".cursor/rules/skill-review.mdc", ".mcp.json", "CLAUDE.md",
     ]);
     for (const key of report.repairs?.removed ?? []) expect(await pathExists(join(root, key))).toBe(false);
     expect(Object.keys((await loadManifest(root)).files).sort()).toEqual([".clinerules", "home:.codex/config.toml"]);

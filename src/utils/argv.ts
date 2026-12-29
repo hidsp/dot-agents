@@ -2,6 +2,7 @@ const ADD_MCP_BOUNDARY_OPTIONS = new Set([
   "--command",
   "--env",
   "--force",
+  "--json",
   "--dir",
   "--home",
   "--args-json",
@@ -35,7 +36,8 @@ const ADD_MCP_VALUE_OPTIONS = new Set([
  * such as "-y" are passed through untouched.
  */
 export function normalizeAddMcpArgv(argv: readonly string[]): string[] {
-  const addIndex = argv.findIndex((token, index) => token === "add" && argv[index + 1] === "mcp");
+  const addIndex = argv.findIndex((token, index) =>
+    (token === "add" && argv[index + 1] === "mcp") || (token === "mcp" && argv[index + 1] === "add"));
   if (addIndex === -1) {
     return [...argv];
   }

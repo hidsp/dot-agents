@@ -78,9 +78,9 @@ describe("sync engine", () => {
 
     const first = await runSync(context);
     expect(first.dryRun).toBe(false);
-    expect(first.changed).toBe(7);
+    expect(first.changed).toBe(8);
     expect(first.backups).toEqual([]);
-    expect(first.files.filter((file) => file.action === "create")).toHaveLength(7);
+    expect(first.files.filter((file) => file.action === "create")).toHaveLength(8);
 
     const claude = await readFixture(root, "CLAUDE.md");
     expect(claude.startsWith(`<!-- ${GENERATED_MARKER} -->`)).toBe(true);
@@ -121,6 +121,7 @@ describe("sync engine", () => {
       ".claude/commands/review.md",
       ".cursor/mcp.json",
       ".cursor/rules/dot-agents.mdc",
+      ".cursor/rules/skill-review.mdc",
       ".mcp.json",
       "AGENTS.md",
       "CLAUDE.md",

@@ -5,6 +5,20 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.0] - 2026-12-29
+
+### Added
+
+- Manage servers with `mcp list`, `mcp add`, `mcp remove` and `mcp test`. All four commands support `--json`. The original `add mcp` syntax still works.
+- Discover 12 bundled presets offline. Installation preserves environment placeholders and syncs configured targets. Review archived packages before use.
+- Test trusted stdio and Streamable HTTP servers with a per-server deadline. Inspect latency, negotiated protocol and paginated tool counts. Missing credentials and binaries produce diagnostics without exposing values.
+- Translate skill metadata for Claude Code, Cursor, Google Antigravity and Roo Code. Cursor receives a separate `skill-<name>.mdc` file with glob and activation settings.
+
+### Upgrade notes
+
+- Run `dot-agents sync --dry-run` and commit the new Cursor skill outputs if skills are enabled. Review changes in generated commands and workflows before syncing.
+- The composite Action and generated workflows use `hidsp/dot-agents@v1.4.0`. Static doctor checks do not start MCP servers.
+
 ## [1.3.0] - 2026-12-29
 
 ### Added

@@ -9,9 +9,9 @@
 
 **Manage rules, skills and MCP settings for 12 AI coding agents from one `.agents/` directory.**
 
-[![Animated terminal showing the agent picker, sync tree, status and diagnostics](assets/demo.svg)](#quickstart)
+[![Animated terminal showing MCP preset installation, sync and live tool discovery](assets/demo.svg)](#quickstart)
 
-**Version 1.3.0** adds six adapters, interactive preset and agent selection, a terminal tree and machine-readable reports. Existing manifests keep their targets. [Profiles](#configuration-profiles) let you switch environments without editing the shared settings.
+**Version 1.4.0** adds [live MCP checks and 12 offline presets](#manage-mcp-servers) and [skill translation for four agents](#translate-a-skill). Existing manifests keep their target selection. [Profiles](#configuration-profiles) let you switch environments without editing shared settings.
 
 [Fullstack starter](https://github.com/hidsp/dot-agents-starter-fullstack) / [Security pack](https://github.com/hidsp/dot-agents-pack-security) / [HOL catalog listing](https://github.com/hashgraph-online/awesome-ai-plugins/blob/main/README.md#tools--integrations)
 
@@ -29,10 +29,10 @@ Every AI coding agent wants its own file in its own format. Use two agents and y
 
 ## Quickstart
 
-Install the [v1.3.0 release](https://github.com/hidsp/dot-agents/releases/tag/v1.3.0) with Node.js 20 or newer. The release archive works even when the npm version badge still shows a previous version.
+Install the [v1.4.0 release](https://github.com/hidsp/dot-agents/releases/tag/v1.4.0) with Node.js 20 or newer. The release archive works even when the npm version badge still shows a previous version.
 
 ```sh
-npm install --global https://github.com/hidsp/dot-agents/releases/download/v1.3.0/dot-agents-cli-1.3.0.tgz
+npm install --global https://github.com/hidsp/dot-agents/releases/download/v1.4.0/dot-agents-cli-1.4.0.tgz
 dot-agents init
 dot-agents status
 dot-agents doctor
@@ -46,6 +46,89 @@ dot-agents init --preset team --target claude --target roo --target zed
 ```
 
 Review imported rules, commands, MCP settings and generated files. Exclude `.agents/.backup/` from Git. Commit only shareable settings.
+
+## Manage MCP servers
+
+Use `mcp list --presets` anywhere. In an initialized project, add a preset, review the generated files and test the connection.
+
+```sh
+dot-agents mcp list --presets
+dot-agents mcp add dot-agents
+dot-agents mcp list
+dot-agents mcp test dot-agents --timeout 30000
+dot-agents mcp test --profile work --json
+dot-agents mcp remove dot-agents
+```
+
+The profile example requires a configured `work` profile. Leave out the server name to test every enabled server. The default deadline is 10,000 ms per server, including startup, negotiation and every page of tool results. The accepted range is 1 to 300,000 ms. Up to four checks run at once. Allow extra time for a cold package cache.
+
+**Review commands and endpoints before testing.** Listing and adding use a built-in registry with no network lookups. Adding a preset enables MCP sync and writes a pinned `npx -y` invocation. Adding and removing update the base configuration, then sync all configured agents. The six [MCP adapters](#what-gets-generated) write native server settings. Other targets continue to receive their supported files. Existing names require `--force`. An incomplete profile override that depends on a base server must be updated before removing it.
+
+Within the MCP command group, only `mcp test` starts processes or contacts endpoints. It can download packages via `npx` and uses the permissions of the current account. Use `doctor` for static checks on untrusted projects. The probe sends `initialize`, `notifications/initialized` and `tools/list` without calling tools. It supports newline-delimited stdio and Streamable HTTP with JSON or event-stream replies. Legacy `sse` connections get a diagnostic. HTTP redirects are refused.
+
+```text
+MCP test  1 of 1 passed
+Server          Status   Latency  Protocol    Tools
+dot-agents      ok        140 ms  2025-11-25  4
+```
+
+With `--json`, `mcp test` returns `healthy`, `tested` and `servers`. Each result includes `name`, `transport`, `ok`, `latencyMs`, `protocolVersion`, `toolCount` and an optional `error`. Disabled entries are skipped. The command exits 1 if a probe fails, and 0 if all probes pass or no servers are enabled. `mcp list` shows required variable names and effective enablement without connecting.
+
+### Built-in registry
+
+| Preset | Server package or release | Required input |
+| --- | --- | --- |
+| `filesystem` | `@modelcontextprotocol/server-filesystem` | `FILESYSTEM_ROOT` for the allowed directory |
+| `github` | `@modelcontextprotocol/server-github` (archived) | `GITHUB_PERSONAL_ACCESS_TOKEN` |
+| `postgres` | `@modelcontextprotocol/server-postgres` (archived) | `DATABASE_URL` for a read-only role |
+| `sqlite` | `@executeautomation/database-server` | `SQLITE_DB_PATH` |
+| `playwright` | `@playwright/mcp` | None |
+| `puppeteer` | `@modelcontextprotocol/server-puppeteer` (archived) | None |
+| `fetch` | `mcp-fetch-server` | None |
+| `memory` | `@modelcontextprotocol/server-memory` | None |
+| `brave-search` | `@brave/brave-search-mcp-server` | `BRAVE_API_KEY` |
+| `sequential-thinking` | `@modelcontextprotocol/server-sequential-thinking` | None |
+| `context7` | `@upstash/context7-mcp` | None |
+| `dot-agents` | CLI 1.4.0 and MCP 0.2.0 GitHub release archives | None |
+
+Use `dot-agents mcp list --presets --json` for exact package versions, arguments and mappings. The CLI runs on Node.js 20+. The pinned filesystem, memory and sequential-thinking servers require Node.js 24+, fetch requires 22+, and Context7 requires 20.18.1+. Archived packages no longer receive upstream fixes. Review them and use least-privilege credentials, or register a maintained alternative with `--command`.
+
+For example, `dot-agents mcp add github` writes the following configuration without reading the token.
+
+```toml
+[mcp.servers.github]
+command = "npx"
+args = ["-y", "@modelcontextprotocol/server-github@2025.4.8"]
+
+[mcp.servers.github.env]
+GITHUB_PERSONAL_ACCESS_TOKEN = "${GITHUB_PERSONAL_ACCESS_TOKEN}"
+```
+
+Keep credentials in environment variables. The live check resolves placeholders in memory, passes a restricted environment plus explicit mappings to stdio servers, and omits command output and secret values from reports. A resolved argument such as `DATABASE_URL` may be visible to local process monitors. Generated configs preserve placeholders. Check how your agent resolves them before use.
+
+## Translate a skill
+
+Create `.agents/skills/review.md`, enable skills, then run `dot-agents sync --dry-run` to inspect the translations before writing.
+
+```markdown
+---
+description: Review changes for regressions
+globs: ["src/**/*.ts", "tests/**/*.ts"]
+alwaysApply: false
+arguments: ["<path>", "[depth]"]
+---
+
+Review the selected changes. Report the risk and a focused regression test.
+```
+
+| Target | Output | Translation |
+| --- | --- | --- |
+| Claude Code | `.claude/commands/review.md` | Description and `argument-hint`. Native Claude metadata such as `allowed-tools` stays here. |
+| Cursor | `.cursor/rules/skill-review.mdc` | Description, comma-separated `globs` and boolean `alwaysApply`. Argument guidance goes in the Markdown body. |
+| Google Antigravity | `.agent/workflows/review.md` | Description in frontmatter and argument guidance in the body. |
+| Roo Code | `.roo/commands/review.md` | Description and `argument-hint`. |
+
+A hint can be a string or a list of strings. An explicit `argument-hint` wins over `arguments`. Missing descriptions are derived from the Markdown. Only literal `alwaysApply: true` opts into automatic application. Skill rules have a `skill-` prefix to avoid replacing Cursor's shared `dot-agents.mdc`. Existing manual outputs are backed up when backups are enabled. Commit the new Cursor outputs when upgrading a project that checks drift in CI.
 
 ## Initialization presets
 
@@ -226,7 +309,7 @@ The [target matrix](#dot-agents-ecosystem) lists all 12 rule paths. `init` impor
 | --- | --- |
 | Claude Code | `.mcp.json` and `.claude/commands/<skill>.md` |
 | OpenAI Codex CLI | Managed servers in `~/.codex/config.toml` |
-| Cursor | `.cursor/mcp.json` |
+| Cursor | `.cursor/mcp.json` and `.cursor/rules/skill-<skill>.mdc` |
 | Google Antigravity | `.agent/mcp_config.json` and `.agent/workflows/<skill>.md` |
 | Aider | `.aider.conf.yml` adds `CONVENTIONS.md` to `read` while preserving other paths and settings |
 | Roo Code | `.roo/mcp.json` and `.roo/commands/<skill>.md` |
@@ -258,6 +341,10 @@ Limit individual servers to `claude`, `codex`, `cursor`, `antigravity`, `roo` or
 | `dot-agents status [--profile <name>] [--json]` | Show sync health for each configured target, active rule and skill counts, and configured and enabled MCP server counts |
 | `dot-agents doctor [--profile <name>] [--json]` | Audit generated files, MCP executables on `PATH`, referenced environment variables, and drift. Exits 1 when issues are found |
 | `dot-agents doctor --fix [--profile <name>] [--json]` | Recreate missing source directories, sync configured outputs, remove unchanged files from removed targets, then repeat diagnostics |
+| `dot-agents mcp list [--presets] [--profile <name>] [--json]` | Show configured servers or the offline registry |
+| `dot-agents mcp add <name> [--command <cmd>] [--force] [--json]` | Add a preset or a custom stdio command and sync |
+| `dot-agents mcp remove <name> [--json]` | Remove a base server and sync |
+| `dot-agents mcp test [name] [--timeout <ms>] [--profile <name>] [--json]` | Probe enabled servers and report connection health |
 | `dot-agents add mcp <name> --command <cmd> [--args <args...>] [--env KEY=VALUE]... [--force]` | Register an MCP server in `.agents/config.toml` and sync immediately |
 | `dot-agents --version` | Print the version |
 
@@ -281,9 +368,8 @@ After removing a target from `project.targets`, use `doctor --fix` to clean up i
 ### Examples
 
 ```sh
-# Register a stdio MCP server. Flags like -y are passed through to --args.
-dot-agents add mcp github --command npx --args -y @modelcontextprotocol/server-github \
-  --env GITHUB_TOKEN='${GITHUB_TOKEN}'
+# Register a custom stdio command with an explicit environment mapping
+dot-agents mcp add docs --command node --args scripts/docs.mjs --env TOKEN='${DOCS_TOKEN}'
 
 # Python MCP server via uvx
 dot-agents add mcp time --command uvx --args mcp-server-time
@@ -312,13 +398,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - uses: hidsp/dot-agents@v1.3.0
+      - uses: hidsp/dot-agents@v1.4.0
 ```
 
-The Action runs `npx --yes dot-agents-cli@1.3.0 doctor` by default. When that npm version is unavailable it builds the tagged checkout with its lockfile and runs the same command. To fail on drift and print the patch without checking MCP executables or environment variables, set the command to `diff`. The optional `profile` input selects a profile for `sync`, `status`, `diff`, or `doctor`. Omit it for the base configuration. Commit the outputs for the profile CI checks. For a monorepo, point `working-directory` at the subproject.
+The Action runs `npx --yes dot-agents-cli@1.4.0 doctor` by default. When that npm version is unavailable it builds the tagged checkout with its lockfile and runs the same command. To fail on drift and print the patch without checking MCP executables or environment variables, set the command to `diff`. The optional `profile` input selects a profile for `sync`, `status`, `diff`, or `doctor`. Omit it for the base configuration. Commit the outputs for the profile CI checks. For a monorepo, point `working-directory` at the subproject.
 
 ```yaml
-- uses: hidsp/dot-agents@v1.3.0
+- uses: hidsp/dot-agents@v1.4.0
   with:
     command: diff
     profile: ci
@@ -348,8 +434,8 @@ backup = true
 
 [mcp.servers.github]
 command = "npx"
-args = ["-y", "@modelcontextprotocol/server-github"]
-env = { GITHUB_TOKEN = "${GITHUB_TOKEN}" }
+args = ["-y", "@modelcontextprotocol/server-github@2025.4.8"]
+env = { GITHUB_PERSONAL_ACCESS_TOKEN = "${GITHUB_PERSONAL_ACCESS_TOKEN}" }
 
 [mcp.servers.docs]
 transport = "http"
@@ -362,7 +448,7 @@ args = ["mcp-server-time"]
 targets = ["claude", "cursor"]
 ```
 
-Rules are plain Markdown files listed in `rules.files`, compiled in order. Skills are Markdown files in `.agents/skills/`; they become Claude Code and Roo Code commands and Google Antigravity workflows. If a skill has YAML frontmatter with a `description`, it is used as the command description; otherwise one is derived from the body.
+Rules are plain Markdown files listed in `rules.files`, compiled in order. Skills in `.agents/skills/` become Claude Code and Roo Code commands, Cursor rules and Google Antigravity workflows. If a skill has YAML frontmatter with a `description`, it is used as the command description; otherwise one is derived from the body.
 
 MCP servers support `stdio` (default: `command`, `args`, `env`, `cwd`) and `http` / `sse` (`url`, `headers`) transports. Set `enabled = false` to keep a server in the manifest without syncing it.
 
@@ -375,7 +461,7 @@ MCP servers support `stdio` (default: `command`, `args`, `env`, `cwd`) and `http
     00-overview.md    Project rules, compiled in order
     10-style.md
   skills/
-    deploy.md         Reusable skill, synced to Claude Code commands
+    deploy.md         Reusable skill, translated for four adapters
   profiles/
     work/
       10-testing.md   Additional work rules
@@ -411,13 +497,13 @@ flowchart LR
   PLAN <--> MANIFEST
   PLAN --> RULEOUT["12 rule targets"]
   PLAN --> MCP["6 MCP adapters"]
-  PLAN --> SKILLOUT["3 skill adapters"]
+  PLAN --> SKILLOUT["4 skill adapters"]
   PLAN --> CHECK["Status, diff and doctor"]
 ```
 
 ## Programmatic SDK
 
-Install with `npm install dot-agents-cli`. The ESM package includes TypeScript declarations. Importing it starts no prompts or filesystem operations.
+Install the [release archive](#quickstart) as a project dependency by omitting `--global`. The ESM package includes TypeScript declarations. Importing it starts no prompts or filesystem operations.
 
 ```ts
 import {
@@ -495,7 +581,7 @@ await runUpdate(context, { frozen: true });
 | [dot-agents-starter-fullstack](https://github.com/hidsp/dot-agents-starter-fullstack) | Next.js and TypeScript starter with project rules and CI checks |
 | [dot-agents-pack-security](https://github.com/hidsp/dot-agents-pack-security) | Installable security rules, audit skill and disabled scanner template |
 
-**CLI 1.3.0** supports 12 agents. The companion server is **dot-agents-mcp 0.1.0**.
+**CLI 1.4.0** supports 12 agents. The companion server is **dot-agents-mcp 0.2.0**.
 
 | Agent | Target | Rule file |
 | --- | --- | --- |
@@ -512,7 +598,7 @@ await runUpdate(context, { frozen: true });
 | Zed AI | `zed` | `.rules` |
 | Amazon Q Developer | `amazonq` | `.amazonq/rules/dot-agents.md` |
 
-[CLI commands](https://github.com/hidsp/dot-agents#cli-reference) include `init`, `sync`, `status`, `diff`, `doctor --fix`, `install <source>`, `update`, `profile list`, `profile create <name>`, `add mcp <name> --command <cmd>` and `completion <shell>`. Use `--profile <name>` with `sync`, `status`, `diff` or `doctor`. The last three also support `--json`.
+[CLI commands](https://github.com/hidsp/dot-agents#cli-reference) include `init`, `sync`, `status`, `diff`, `doctor --fix`, `mcp list`, `mcp add`, `mcp remove`, `mcp test`, `install <source>`, `update`, `profile list`, `profile create <name>`, `add mcp <name> --command <cmd>` and `completion <shell>`. Use `--profile <name>` with `sync`, `status`, `diff` or `doctor`. The last three also support `--json`.
 
 ## Requirements
 
